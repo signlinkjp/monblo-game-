@@ -72,13 +72,14 @@ void main(){
   vec3 n=normalize(vec3((lC-lX)*5.0,(lC-lY)*5.0,0.55));
   vec3 L=normalize(vec3(-0.45,0.65,0.62));
   float diff=clamp(dot(n,L),0.0,1.0);
-  c*=0.80+0.42*diff;
+  c*=0.92+0.32*diff;
   // rim light on high-curvature edges
   float rim=pow(1.0-clamp(n.z,0.0,1.0),2.2);
-  c+=uRim*rim*0.85;
+  c+=uRim*rim*0.64;
   // emissive hot spots (eyes, molten cracks, jewels)
   float hot=smoothstep(0.62,0.96,lC);
-  c+=uEmissive*hot*0.55;
+  c+=uEmissive*hot*0.38;
+  c=pow(max(c,vec3(0.0)),vec3(0.88));
   // hit flash
   c=mix(c,uHitCol,uFlash*0.65);
   // defeat dissolve with embers
@@ -116,11 +117,11 @@ void main(){
       this.boss = null;
       this.img = null;
       this.fallback = document.createElement('canvas');
-      this.fallback.className = canvas.className;
+      this.fallback.className = canvas.className + ' bossFallback';
       this.fallback.style.display = 'none';
       canvas.insertAdjacentElement('afterend', this.fallback);
       this.ctx2d = this.fallback.getContext('2d');
-      try { this.initGL(); } catch (e) { console.warn('boss gl fallback', e); this.glFailed = true; }
+      try { this.initGL(); } catch (e) { console.warn('boss gl fallback', e); this.glFailed = true; this.canvas.style.visibility = 'hidden'; this.fallback.style.display = 'block'; }
       canvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault(); this.lost = true; this.canvas.style.visibility = 'hidden'; this.fallback.style.display = 'block';
       });
@@ -189,9 +190,10 @@ void main(){
 
     setBoss(def, src, onReady) {
       this.boss = def;
-      const img = new Image();
+      const img = new Image(); this.pendingImage = img;
       img.decoding = 'async';
       img.onload = () => {
+        if (this.pendingImage !== img) return;
         this.img = img;
         if (this.gl && !this.lost) { try { this.upload(img); } catch (e) { console.warn(e); } }
         if (onReady) onReady(img);
@@ -284,7 +286,7 @@ void main(){
       ctx.translate(cx, cy + h * 0.025 + (mode === 2 ? -h * 0.02 * Math.sin(modeT * Math.PI) : 0));
       ctx.rotate(tilt);
       ctx.scale(breath * lunge, breath * lunge);
-      if (this.flash > 0.02) ctx.filter = `brightness(${1 + this.flash * 0.8}) saturate(${1 - this.flash * 0.4})`;
+      ctx.filter = `brightness(${1.13 + this.flash * 0.65}) saturate(${1.04 - this.flash * 0.35})`;
       ctx.drawImage(this.img, -iw / 2, -ih / 2, iw, ih);
       ctx.restore();
       this.mode = 'Canvas 2D';

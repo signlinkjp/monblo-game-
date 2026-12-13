@@ -390,3 +390,25 @@ html,body{background:#17283b}
 .fullScreen,.sheet{background:radial-gradient(100% 75% at 50% 0%,#365779,transparent 80%),linear-gradient(180deg,#243950,#1c3045)}
 @media(max-height:640px){.swordPad,#shield{height:78px}#shield svg{width:58px;height:64px}.nextRow{height:30px}}
 @media(max-width:340px){.controls{grid-template-columns:108px minmax(0,1fr) 72px}.hint small{display:none}}
+
+/* D1: sword hit zones, compact board and readable steel-blue fantasy palette. */
+.boardFallback{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #85a8bf;border-radius:12px;background:#111d2e;pointer-events:none}
+.bossFallback{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#board{border-color:#83b6d7}.boardwrap{background:#31485d}
+#arena::before{filter:saturate(.98) brightness(1.22)}
+#arena::after{background:linear-gradient(180deg,rgba(27,44,62,.66),transparent 34%,transparent 72%,rgba(27,44,62,.45))}
+.nextRow{border-color:#7797ae;background:#30495f}
+.nextRow:first-child{border:1.5px solid #f6d891;background:#3b5266}
+.nextRow canvas{width:auto;max-width:100%;aspect-ratio:1/1}
+.controls{grid-template-columns:clamp(136px,38vw,160px) minmax(0,1fr) clamp(82px,23vw,100px)}
+.swordPad{height:clamp(96px,13vh,118px)}
+.swordPad .pad{top:45%;height:31%;width:33.33%;min-height:32px}
+.swordPad .pad.launch{height:58%;min-height:44px}
+#shield{height:clamp(96px,13vh,118px)}
+#shield svg{width:76px;height:85px}
+#shield:focus-visible{outline:2px solid #fff;border-radius:12px}
+.hint b,.hint small{overflow-wrap:anywhere}
+.weaponCard b{display:block;max-height:none;overflow-wrap:anywhere}
+.weaponCard span{font-size:calc(8.5px*var(--fs))}
+@media(max-height:640px){.swordPad,#shield{height:86px}#shield svg{width:62px;height:70px}.swordPad .pad{height:32px;top:44%}.swordPad .pad.launch{height:51px}.nextRow{height:30px}.hint small{display:none}}
+@media(max-width:340px){.controls{grid-template-columns:132px minmax(0,1fr) 76px}.hint small{display:none}}

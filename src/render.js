@@ -29,7 +29,7 @@ void main(){
   float type=vMeta.y;
   float pattern=vMeta.z;
   float glyph=vMeta.w;
-  float r=0.15;
+  float r=0.12;
   vec2 d=abs(uv-0.5)-(0.5-r);
   float sdf=length(max(d,0.0))+min(max(d.x,d.y),0.0)-r;
   float aa=0.02+0.03*uQuality;
@@ -46,7 +46,7 @@ void main(){
 
   vec3 base=vCol*(0.50+0.62*(1.0-uv.y));
   // diagonal specular streak (metal sheen)
-  float streak=smoothstep(0.55,0.0,abs((uv.x*0.85+uv.y*0.55)-0.45));
+  float streak=1.0-smoothstep(0.0,0.55,abs((uv.x*0.85+uv.y*0.55)-0.45));
   base+=vec3(0.32,0.36,0.40)*streak*0.45;
   // bevel: light from the top-left
   float edge=1.0-smoothstep(0.0,0.075,-sdf);
@@ -73,7 +73,7 @@ void main(){
 
   if(type>1.5&&type<2.5){        // ghost piece
     float dash=step(0.35,fract((uv.x+uv.y)*7.0));
-    float a=(inside*0.10+bord*dash*0.55)*alpha;
+    float a=(inside*0.07+bord*dash*0.72)*alpha;
     gl_FragColor=vec4(vCol*1.25,a);
     return;
   }
@@ -97,7 +97,7 @@ void main(){
     base+=vCol*0.35*pulse;
     base+=vec3(0.9)*bord*0.35;
   }else if(type>0.5){
-    base=max(base, vCol*0.77); // fixed pieces stay fully visible
+    base=max(base, vCol*0.88); // fixed pieces stay fully visible
   }
   gl_FragColor=vec4(base,inside*alpha);
 }`;
@@ -122,16 +122,16 @@ void main(){
       this.atlasCanvas = root.MonbloGlyph.makeAtlas(64);
       // Canvas 2D fallback surface (hidden unless needed)
       this.fallback = document.createElement('canvas');
-      this.fallback.className = canvas.className;
+      this.fallback.className = canvas.className + ' boardFallback';
       this.fallback.setAttribute('aria-hidden', 'false');
       this.fallback.style.display = 'none';
       canvas.insertAdjacentElement('afterend', this.fallback);
       this.ctx2d = this.fallback.getContext('2d');
-      this.initGL();
+      try { this.initGL(); } catch (err) { console.warn('board GL fallback', err); this.glFailed = true; this.showFallback(); }
       const lose = (e) => { e.preventDefault(); this.lost = true; this.mode = 'Canvas 2D (WebGL復帰待ち)'; this.showFallback(); };
       const restore = () => {
         this.lost = false;
-        try { this.initGL(); this.showGL(); } catch (err) { console.warn(err); this.glFailed = true; }
+        try { this.initGL(); this.glFailed = false; this.showGL(); } catch (err) { console.warn(err); this.glFailed = true; this.showFallback(); }
       };
       canvas.addEventListener('webglcontextlost', lose, false);
       canvas.addEventListener('webglcontextrestored', restore, false);
@@ -270,7 +270,7 @@ void main(){
       const cell = (x, y, id, alpha, kind) => {
         const px = x * cw + cw * .05, py = y * ch + ch * .05, ww = cw * .9, hh = ch * .9;
         if (kind === 'empty') {
-          ctx.globalAlpha = .16; ctx.strokeStyle = '#4fb9e8'; ctx.lineWidth = Math.max(1, cw * .012);
+          ctx.globalAlpha = .22; ctx.strokeStyle = '#79afd4'; ctx.lineWidth = Math.max(1, cw * .012);
           rr(px, py, ww, hh, cw * .16); ctx.stroke();
           ctx.globalAlpha = .14; ctx.fillStyle = '#7fd8ff';
           ctx.beginPath(); ctx.arc(px + ww / 2, py + hh / 2, cw * .035, 0, 7); ctx.fill();

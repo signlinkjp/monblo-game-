@@ -107,7 +107,7 @@
     for (const s of SCREENS) { const el = screenEl(s); if (el) el.hidden = s !== name; }
     $('proGate').hidden = true;
     if (name === 'game') { layoutBoard(); renderer.resize(); boss.draw(performance.now(), 16); }
-    if (name !== 'game') { running = false; controls.releaseAll(); }
+    if (name !== 'game') { running = false; controls.releaseAll(); sound.stopBgm(); }
   }
   function openSheet(name) {
     sheetFrom = current;
@@ -257,7 +257,7 @@
     ctx.clearRect(0, 0, S, S);
     const cells = wp.shape;
     const mx = Math.max(...cells.map(c => c[0])) + 1, my = Math.max(...cells.map(c => c[1])) + 1;
-    const cs = Math.min(15, 40 / Math.max(mx, my));
+    const cs = Math.min(13, 40 / Math.max(mx, my));
     const ox = (S - mx * cs) / 2, oy = (S - my * cs) / 2;
     for (const [x, y] of cells) {
       const g = ctx.createLinearGradient(0, oy + y * cs, 0, oy + (y + 1) * cs);
@@ -410,6 +410,7 @@
         if (game.mode === 'endless') toast(L.t('toast.wave', { n: game.wave, kills: game.kills }), 1900);
         else if (game.mode === 'timeattack') toast(L.t('toast.kill', { n: game.kills }), 1500);
         else toast(settings.lang === 'en' ? 'Next boss!' : '次のボスが出現！', 1600);
+        sound.startBgm(game.bossIndex);
         setBossState('idle');
         break;
       }
@@ -433,7 +434,7 @@
   // Pro gate: the game stops exactly at the great boss and offers Pro.
   function showProGate() {
     gateShown = true;
-    running = false; paused = true;
+    running = false; paused = true; sound.stopBgm();
     controls.releaseAll();
     $('proGate').hidden = false;
     toast(L.t('toast.gate'), 2000);
@@ -453,7 +454,7 @@
   }
 
   function endGame(result, reason) {
-    running = false; paused = false;
+    running = false; paused = false; sound.stopBgm();
     controls.releaseAll();
     const won = result === 'won';
     $('bossState').textContent = won ? stateLabel('won')
@@ -713,8 +714,8 @@
   function updateAudioNote() {
     const el = $('audioState');
     if (!el) return;
-    const st = sound.unlocked ? (sound.ctx && sound.ctx.state) : 'locked';
-    el.textContent = L.t(st === 'locked' ? 'audio.locked' : (settings.muted ? 'audio.muted' : 'audio.on'))
+    const st = sound.unlocked && sound.ctx ? sound.ctx.state : 'locked';
+    el.textContent = L.t(settings.muted ? 'audio.muted' : st === 'running' ? 'audio.on' : 'audio.locked')
       + ` / BGM ${settings.bgm ? 'ON' : 'OFF'} / SE ${settings.se ? 'ON' : 'OFF'} / Vibration ${MonbloSound.Haptics.supported ? 'API' : 'n/a'}`;
   }
 
@@ -746,7 +747,7 @@
   };
   $('gateHome').onclick = () => { $('proGate').hidden = true; home(); };
 
-  $('bgmOn').onchange = (e) => { settings.bgm = e.target.checked; sound.setBgmEnabled(settings.bgm); if (settings.bgm) { sound.unlock(); sound.startBgm(game.bossIndex); } else sound.stopBgm(); saveSettings(); updateAudioNote(); };
+  $('bgmOn').onchange = (e) => { settings.bgm = e.target.checked; sound.setBgmEnabled(settings.bgm); if (settings.bgm) { sound.unlock(); if (current === 'game' && running) sound.startBgm(game.bossIndex); } else sound.stopBgm(); saveSettings(); updateAudioNote(); };
   $('bgmVol').oninput = (e) => { settings.bgmVol = e.target.value / 100; sound.setBgmVolume(settings.bgmVol); saveSettings(); };
   $('seOn').onchange = (e) => { settings.se = e.target.checked; sound.setSeEnabled(settings.se); refreshSoundButton(); saveSettings(); updateAudioNote(); };
   $('seVol').oninput = (e) => { settings.seVol = e.target.value / 100; sound.setSeVolume(settings.seVol); saveSettings(); };
@@ -785,13 +786,16 @@
   };
 
   window.addEventListener('blur', () => { if (running) pause(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && running) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (running) pause(); sound.stopBgm(); } });
   window.addEventListener('resize', () => { fx.resize(); layoutBoard(); });
   window.addEventListener('orientationchange', () => setTimeout(() => { fx.resize(); layoutBoard(); }, 120));
   if (window.ResizeObserver) new ResizeObserver(() => layoutBoard()).observe(document.querySelector('.boardwrap'));
   window.addEventListener('hashchange', () => { if (!B.available() && /pro=1/.test(location.hash)) setPro(true, 'dev'); });
-  const unlock = () => { sound.unlock(); sound.startBgm(current === 'game' ? game.bossIndex : 0); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
+  sound.onState = () => updateAudioNote();
+  const unlock = () => { if (!sound.ctx || sound.ctx.state !== 'running') sound.unlock(); if (current === 'game' && running && !paused) sound.startBgm(game.bossIndex); };
   window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('pointerup', unlock, { passive: true });
+  window.addEventListener('click', unlock, { passive: true });
   window.addEventListener('keydown', unlock);
 
   // ---------- boot ----------

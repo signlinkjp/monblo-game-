@@ -19,9 +19,9 @@
       this.pointers = new Map();
       this.timers = new Set();
       this.guardHeld = false;
-      this.repeat = null;
+      this.active = new Map();
       this.shieldTimer = null;
-      this.shieldSince = 0;
+      this.shieldSince = 0; this.shieldPointer = null;
       this.shieldDown = false;
       this.keys = {};
       this.bind();
@@ -35,31 +35,36 @@
     }
     clear(id) { clearInterval(id); clearTimeout(id); this.timers.delete(id); }
 
+    capture(el, pid) { try { el.setPointerCapture(pid); } catch (_) {} }
+    release(el, pid) { try { if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid); } catch (_) {} }
+    stopMove(id, pid) {
+      const a = this.active.get(id);
+      if (!a || (pid != null && a.pid !== pid)) return;
+      this.active.delete(id); this.pointers.delete(a.pid);
+      this.clear(a.delay); this.clear(a.repeat);
+      this.els[id].classList.remove('pressed');
+      this.release(this.els[id], a.pid);
+    }
     holdMove(id, dx) {
       const el = this.els[id];
-      let downAt = 0, repeatId = null;
       const step = () => { if (this.enabled()) this.game.move(dx); };
-      const start = (e) => {
-        if (!this.enabled()) return;
+      el.addEventListener('pointerdown', e => {
+        if (!this.enabled() || this.active.has(id) || this.pointers.has(e.pointerId)) return;
         e.preventDefault();
-        this.pointers.set(e.pointerId, id);
-        try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-        el.classList.add('pressed');
-        downAt = performance.now();
-        step();
-        this.onTap('move');
-        repeatId = this.track(() => { if (this.enabled()) step(); }, REPEAT_MS, true);
-      };
-      const end = () => {
-        for (const [pid, control] of this.pointers) if (control === id) this.pointers.delete(pid);
-        el.classList.remove('pressed');
-        if (repeatId) { this.clear(repeatId); repeatId = null; }
-      };
-      el.addEventListener('pointerdown', start);
-      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, end);
-      // keyboard activation (accessibility) and click fallback for screen readers
-      el.addEventListener('click', (e) => { if (e.detail === 0 && this.enabled()) { this.game.move(dx); this.onTap('move'); } });
-      this.els[id] = el;
+        this.stopMove(id === 'left' ? 'right' : 'left');
+        const a = {pid:e.pointerId, delay:null, repeat:null};
+        this.active.set(id,a); this.pointers.set(a.pid,id);
+        this.capture(el,a.pid); el.classList.add('pressed');
+        step(); this.onTap('move');
+        a.delay = this.track(() => {
+          if (this.active.get(id) !== a || !this.enabled()) return;
+          step();
+          a.repeat = this.track(() => { if (this.active.get(id) === a) step(); }, REPEAT_MS,true);
+        },REPEAT_DELAY,false);
+      });
+      for (const n of ['pointerup','pointercancel','lostpointercapture'])
+        el.addEventListener(n,e=>this.stopMove(id,e.pointerId));
+      el.addEventListener('click',e=>{if(e.detail===0&&this.enabled()){step();this.onTap('move');}});
     }
 
     bind() {
@@ -72,20 +77,21 @@
       this.holdMove('right', 1);
       const launch = $('launch');
       launch.addEventListener('pointerdown', (e) => {
-        if (!this.enabled()) return;
-        e.preventDefault(); launch.classList.add('pressed');
+        if (!this.enabled() || this.active.has('launch') || this.pointers.has(e.pointerId)) return;
+        e.preventDefault(); this.active.set('launch',{pid:e.pointerId}); this.pointers.set(e.pointerId,'launch');
+        this.capture(launch,e.pointerId); launch.classList.add('pressed');
         this.game.launch(); this.onTap('launch');
       });
-      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) launch.addEventListener(n, () => launch.classList.remove('pressed'));
+      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) launch.addEventListener(n, e => this.stopMove('launch',e.pointerId));
       launch.addEventListener('click', (e) => { if (e.detail === 0 && this.enabled()) { this.game.launch(); this.onTap('launch'); } });
 
       // --- right shield: tap rotate / hold guard ---
       const shield = $('shield');
       this.els.shield = shield;
       const down = (e) => {
-        if (!this.enabled() || this.shieldDown) return;
+        if (!this.enabled() || this.shieldDown || this.pointers.has(e.pointerId)) return;
         e.preventDefault();
-        this.shieldDown = true;
+        this.shieldDown = true; this.shieldPointer = e.pointerId; this.pointers.set(e.pointerId,'shield');
         this.shieldSince = performance.now();
         try { shield.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         shield.classList.add('pressed');
@@ -99,9 +105,9 @@
           this.onTap('guard');
         }, HOLD);
       };
-      const up = (cancelled) => {
-        if (!this.shieldDown) return;
-        this.shieldDown = false;
+      const up = (cancelled,pid) => {
+        if (!this.shieldDown || this.shieldPointer !== pid) return;
+        this.shieldDown = false; this.shieldPointer = null; this.pointers.delete(pid); this.release(shield,pid);
         this.clear(this.shieldTimer); this.shieldTimer = null;
         shield.classList.remove('pressed');
         if (this.guardHeld) {
@@ -115,9 +121,9 @@
         }
       };
       shield.addEventListener('pointerdown', down);
-      shield.addEventListener('pointerup', () => up(false));
-      shield.addEventListener('pointercancel', () => up(true));
-      shield.addEventListener('lostpointercapture', () => up(true));
+      shield.addEventListener('pointerup', e => up(false,e.pointerId));
+      shield.addEventListener('pointercancel', e => up(true,e.pointerId));
+      shield.addEventListener('lostpointercapture', e => up(true,e.pointerId));
       shield.addEventListener('click', (e) => { if (e.detail === 0 && this.enabled()) { this.game.turn(); this.onTap('rotate'); } });
 
       // --- keyboard ---
@@ -142,8 +148,11 @@
     }
 
     releaseAll() {
+      for (const id of [...this.active.keys()]) this.stopMove(id);
       for (const timer of this.timers) this.clear(timer);
-      this.pointers.clear();
+      const pid = this.shieldPointer; this.shieldPointer = null; this.shieldDown = false;
+      if (pid != null) this.release(this.els.shield,pid);
+      this.pointers.clear(); this.keys = {};
       this.guardHeld = false;
       this.shieldDown = false;
       this.clear(this.shieldTimer); this.shieldTimer = null;
