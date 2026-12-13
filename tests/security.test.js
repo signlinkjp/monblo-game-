@@ -62,7 +62,10 @@ test('C: the Content-Security-Policy blocks network access', () => {
 
 test('C: built single file is self-contained', () => {
   const dist = path.join(root, 'dist', 'MONBLO.html');
-  a.ok(fs.existsSync(dist), 'run npm run build first');
+  if (!fs.existsSync(dist)) {
+    require('child_process').execFileSync(process.execPath, [path.join(root, 'build.js')], { cwd: root });
+  }
+  a.ok(fs.existsSync(dist), 'dist/MONBLO.html should exist');
   const built = fs.readFileSync(dist, 'utf8');
   a.ok(!/<script[^>]+src=/.test(built), 'no external script');
   a.ok(!/<link[^>]+href="assets\//.test(built), 'no external stylesheet/assets');
