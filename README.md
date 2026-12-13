@@ -18,6 +18,8 @@ python3 -m http.server 8000      # http://localhost:8000/
 node build.js                    # dist/MONBLO.html を再生成
 npm test                         # 36テスト（A回帰18 + B/T 18）
 python3 tests/browser_b.py out/  # Playwright 検証（要 Chromium）
+python3 tests/verify_orientation.py  # ボスの天地・弓の向きの回帰チェック
+python3 tests/boss_states.py     # 3ボス×全ポーズと武器7種の画像ダンプ
 ```
 Node.js 18 以上。npm install 不要（依存なし）。
 
@@ -82,6 +84,8 @@ Node.js 18 以上。npm install 不要（依存なし）。
 - 武器: Canvas 2D で描いたオリジナル7種（金属光沢・刃の反射・宝石・発光）。GPU テクスチャとして飛翔。
 - ボス: 選択済み2D素材＋GPUメッシュ変形（呼吸・咆哮・突進・被弾リップル・怯み・撃破溶解）と
   輝度疑似法線・リムライト・発光・ヒットフラッシュ。**骨格付き3D/GLBは未統合**（下記）。
+  テクスチャは Y 反転せずに読み込み、メッシュの `v=0` を画像上端に合わせる（頭が上）。
+- 武器5 翡翠魔弓: 弓を縦に構えたスプライト（弦は上端の弦、矢は上向き）で、発射は上部のボスへ向かう。
 - 音: Web Audio 合成のみ（外部音源なし）。コンプレッサでクリッピング対策、同時発音12、初回タップ解禁。
 - 画像: 3ボスは提供コンセプト画像から切り出し・2倍Lanczos拡張。アリーナ背景は本作業で生成した
   オリジナル画像（キャラクター・文字・ロゴなし）。武器・紋章・エフェクトはすべて自前描画。
@@ -98,7 +102,7 @@ Node.js 18 以上。npm install 不要（依存なし）。
 ## テストと実測（2026-12-13）
 
 - `npm test`: **36/36 PASS**（A回帰18項目 + B/T 18項目）— `reports/engine-test.txt`
-- `tests/browser_b.py`: **57/57 PASS** — `reports/browser-report.json` / 画面 `docs/screenshots/`
+- `tests/browser_b.py`: **59/59 PASS** — `reports/browser-report.json` / 画面 `docs/screenshots/`
   - 320×568 / 390×844 / 430×932 の縦画面で全要素が収まること
   - WebGL実描画（readPixels）、コンテキストロスト→2D→復帰
   - 左右同時タッチ、長押し連続移動、180ms防御、520msジャスト、画面外指離し、バックグラウンド復帰
@@ -122,8 +126,8 @@ Node.js 18 以上。npm install 不要（依存なし）。
 ## Git / 引き継ぎ
 
 - ブランチ: `feat/monblo-no001b`
-- 完全ソース: `downloads/MONBLO-No001B-complete-handoff.zip`（5.98MB／18MB以下、`dist/` と bundle 同梱）
-- Git bundle: `monblo-no001b.bundle`（2.6MB）（`git clone monblo-no001b.bundle monblo && git switch feat/monblo-no001b`）
+- 完全ソース: `downloads/MONBLO-No001B-complete-handoff.zip`（7.55MB／18MB以下、`dist/` と bundle 同梱）
+- Git bundle: `monblo-no001b.bundle`（3.84MB）（`git clone monblo-no001b.bundle monblo && git switch feat/monblo-no001b`）
 - GitHub リモートへの push は行っていない（指定リポジトリのみ同期）
 
 ## 次工程

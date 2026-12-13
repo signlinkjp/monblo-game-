@@ -175,7 +175,10 @@ void main(){
     upload(img) {
       const gl = this.gl;
       gl.bindTexture(gl.TEXTURE_2D, this.tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+      // Image row 0 is the top of the boss art and the mesh maps v=0 to the top
+      // row of the quad, so the texture must NOT be flipped on upload
+      // (flipping here drew every boss upside down: head at the bottom).
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -248,7 +251,9 @@ void main(){
         gl.uniform1f(this.u.uHit, this.hitAmp);
         gl.uniform1f(this.u.uIntensity, this.intensity);
         const m = (this.boss && this.boss.mouth) || [0.5, 0.45];
-        gl.uniform2f(this.u.uMouth, m[0], 1 - m[1]);
+        // mouth is given in image UV (y down) and the texture is no longer
+        // flipped, so v matches the image y directly
+        gl.uniform2f(this.u.uMouth, m[0], m[1]);
         gl.uniform2f(this.u.uFit, fitX, fitY);
         gl.uniform2f(this.u.uShift, 0, -0.05);
         gl.uniform1f(this.u.uAspect, aspect);

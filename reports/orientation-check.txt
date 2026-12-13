@@ -1,0 +1,11 @@
+PASS boss texture is not flipped on upload (bright half stays on top) — {'upperBand': 184.4, 'lowerBand': 0, 'mode': 'WebGL GPU (2D shader mesh)'}
+PASS 氷牙獣: rendered boss matches the upright source art — {'name': '氷牙獣', 'glUpper': 95.4, 'glLower': 103.2, 'refUpper': 88.5, 'refLower': 94.5}
+PASS 溶岩巨人: rendered boss matches the upright source art — {'name': '溶岩巨人', 'glUpper': 127.9, 'glLower': 92.4, 'refUpper': 124.3, 'refLower': 86.5}
+PASS 紅蓮竜王: rendered boss matches the upright source art — {'name': '紅蓮竜王', 'glUpper': 100.2, 'glLower': 134.5, 'refUpper': 97.8, 'refLower': 124.9}
+PASS Jade Arc Bow sprite: arrow tip is at the top centre — {'w': 400, 'h': 600, 'topY': 29, 'topMid': 200, 'cx': 200, 'head': 38.1, 'belly': 67.8, 'frac': 0.048}
+PASS Jade Arc Bow sprite: vertical shaft runs down from the arrow head — {'shaftFrac': 1, 'comFrac': 0.498}
+PASS Jade Arc Bow sprite: silhouette is centred on the vertical axis — {'shaftFrac': 1, 'comFrac': 0.498}
+PASS bow launch: sprite is near-upright and travels up to the boss — {'weapon': 5, 't': 600, 'draw': {'rot': -0.112, 'y': 274}, 'targetY': 131, 'focusY': 308}
+PASS no JS errors during the checks
+
+SUMMARY 9 / 9 passed

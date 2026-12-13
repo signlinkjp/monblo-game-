@@ -16,6 +16,7 @@
 | B実装（7武器・固有効果・分割・バフ・必殺・誤ヒット防止） | **実装・検証済み** |
 | 鍛造〜飛翔〜着弾の演出（7武器別） | **実装・実画面で検証済み**（`docs/screenshots/04〜07`） |
 | モンスター3体の高精細化 | **一部実装**（2D高精細＋GPUシェーダー/メッシュ変形。3D骨格GLBは未統合） |
+| ボスの天地・弓の向き（第2版で修正） | **修正・検証済み**（上下反転と横向き弓を修正。§12） |
 | 操作性（同時タッチ・長押し・ジャスト・復帰・セーフエリア） | **実装・検証済み**（ブラウザ自動試験） |
 | 音響（武器別SE・BGM・音量・ミュート・発音上限・解禁） | **実装・検証済み**（APIレベル。実機スピーカーは未検証） |
 | GPU（WebGL実描画・ロスト復帰・2D代替・品質・DPR上限） | **実装・検証済み**（SwiftShader上） |
@@ -34,10 +35,10 @@
 | ソース | `src/`（data, i18n, glyphs, art, engine, render, monsters, fx, audio, input, app） |
 | ビルド | `build.js`（CSS/画像/JSを内蔵） |
 | 仕様（採用案の写し） | `spec/01-weapons.md`, `spec/02-development.md`, `spec/03-acceptance.md`, `spec/weapons.json` |
-| テスト | `tests/engine.test.js`（A 18）, `tests/weapons.test.js`（B/T 18）, `tests/browser_b.py`（57項目） |
-| ログ | `reports/engine-test.txt`, `reports/browser-test.txt`, `reports/browser-report.json` |
-| 画面 | `docs/screenshots/`（16枚・JPEG）, 全量は `downloads/monblo-no001b-preview/`（56枚） |
-| 復元 | `monblo-no001b.bundle`（2.6MB）/ `downloads/MONBLO-No001B-complete-handoff.zip`（5.98MB、18MB以下） |
+| テスト | `tests/engine.test.js`（A 18）, `tests/weapons.test.js`（B/T 18）, `tests/browser_b.py`（59項目）, `tests/verify_orientation.py`（9項目／天地・弓向きの回帰） |
+| ログ | `reports/engine-test.txt`, `reports/browser-test.txt`, `reports/browser-report.json`, `reports/orientation-check.txt` |
+| 画面 | `docs/screenshots/`（16枚・JPEG）, 全量は `downloads/monblo-no001b-preview/`（50枚＋`browser-report.json`） |
+| 復元 | `monblo-no001b.bundle`（3.84MB）/ `downloads/MONBLO-No001B-complete-handoff.zip`（7.55MB、18MB以下） |
 
 ---
 
@@ -212,7 +213,7 @@ viewport 390×844, DPR 2, /workspace 上のコンテナ。**物理端末・実GP
 - 武器スプライト7種の自前描画、FXタイムライン（破片→鍛造→飛翔→着弾）、粒子プール
 - 音響エンジン刷新（SE/BGM/上限/コンプレッサ/振動）、入力モジュール分離
 - 画面構成（opening/home/game/sheets/gate）、i18n、設定、テーマ、Pro、シェア
-- テスト 18→36、ブラウザ試験 57 項目、README/レポート/スクショ
+- テスト 18→36、ブラウザ試験 59 項目、README/レポート/スクショ
 
 **A維持**: 9×16、逆重力、7バッグ、NEXT3、ゴースト、コンボ、3ボスHP 100/210/360、
 左剣（移動/連続/上昇）、右盾（回転/180ms長押し/520msジャスト12反撃）、再開・敗北処理。
@@ -239,7 +240,7 @@ viewport 390×844, DPR 2, /workspace 上のコンテナ。**物理端末・実GP
 
 - ブランチ `feat/monblo-no001b`（A基点 `ccbe535` の上に1コミット）。コミットIDは `git log -1`。
 - `monblo-no001b.bundle` から `git clone` → `git switch feat/monblo-no001b` で完全復元。
-- ZIP は `downloads/MONBLO-No001B-complete-handoff.zip`（5.98MB／18MB以下、ZIP内に `dist/` と bundle を同梱）。展開後
+- ZIP は `downloads/MONBLO-No001B-complete-handoff.zip`（7.55MB／18MB以下、ZIP内に `dist/` と bundle を同梱）。展開後
   `npm test` / `node build.js` / `python3 tests/browser_b.py` がそのまま動く（相対パスのみ）。
 - 環境依存: テストは Node 18+。ブラウザ試験は Playwright + Chromium（SwiftShader 可）。
   コンテナでは `LD_LIBRARY_PATH` に libnspr4/libnss3 が必要な場合がある（検証環境の手順）。
@@ -251,3 +252,71 @@ viewport 390×844, DPR 2, /workspace 上のコンテナ。**物理端末・実GP
 3. 課金導線（StoreKit / Play Billing）と Pro 解放の永続化
 4. ボス3D化の可否再評価（権利・容量・工数）
 5. プレイテストによる武器数値・ボスHP調整（変更理由と比較を記録）
+
+---
+
+## 12. 第2版の修正（2026-12-13）— ボスの天地逆・弓の向き
+
+### 12.1 症状（第1版のスクリーンショット目視検品で発見）
+
+- 3ボスすべてが**上下逆（頭が下）**で描画されていた。`downloads/monblo-no001b-preview/03-game-390x844.png`（氷牙獣）と
+  `16-great-boss.png`（紅蓮竜王）で確認。
+- 武器ID 5「翡翠魔弓」の**弓と矢が横向き（右向き）**のまま上方へ飛んでいた。`10-weapon-5-3-launch.png`。
+
+### 12.2 原因
+
+- `src/monsters.js` の `upload()` が `gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1)` でテクスチャを上下反転して読み込み、
+  一方 32×24 メッシュは `v=0` を画面上端に割り当てていた（`y0 = 1-(y/ROWS)*2`, `v0 = y/ROWS`）。
+  2 つの反転が重なって天地が逆になっていた。口の変形点もその反転に合わせて `1 - m[1]` と渡していたため、
+  変形の位置だけは（上下逆の絵に沿って）合っていた。
+- `src/art.js` の武器5は、弓の肢を縦・矢を横（右向き）に描いていた。飛翔方向は上なのにスプライトだけ横向きだった。
+
+### 12.3 修正内容
+
+| ファイル | 変更 |
+|---|---|
+| `src/monsters.js` | `UNPACK_FLIP_Y_WEBGL` を 0 にし、理由をコメントで明記。口の変形点は画像UVのまま `m[1]` を渡す（Canvas 2D 経路と同じ向きになる） |
+| `src/art.js` | 武器5を描き直し。弓の肢は左右へ開いて上へ伸び、弦は上端の弦、矢は中央を上向き（鏃が最上点）、グリップ・紋章・光球も配置し直し |
+| `tests/verify_orientation.py` | 新規。合成テクスチャで Y 反転の有無、3ボスの実描画と正しい参照画像の一致、弓スプライトの鏃位置・縦シャフト・左右対称、発射フレームの向きを検証 |
+| `tests/boss_states.py` | 新規。3ボス×6ポーズ（待機/咆哮/攻撃/被弾/怯み/撃破）と武器7種のスプライトを画像ダンプ |
+| `tests/boss_fallback_check.py` | 新規。同じボスを WebGL と Canvas 2D フォールバックの両方で描き、向きが一致することを比較 |
+
+Canvas 2D フォールバックは元から正しい向きで描いていたため変更なし。構図・サイズ・HUD位置も変えていない（天地と弓の向きのみ）。
+
+### 12.4 第2版の検証結果
+
+| 検証 | 結果 | 記録 |
+|---|---|---|
+| `npm test` | **36 / 36 PASS** | `reports/engine-test.txt` |
+| `npm run build` | `dist/MONBLO.html` 1.47MB 再生成 | — |
+| `python3 tests/browser_b.py` | **59 / 59 PASS** | `reports/browser-test.txt`, `reports/browser-report.json` |
+| `python3 tests/verify_orientation.py` | **9 / 9 PASS** | 下記 12.5 |
+| 反転を戻したビルドでの同チェック（検出力の確認） | **6 / 9**（合成テクスチャ・溶岩巨人・紅蓮竜王が FAIL） | チェックがバグを検出できることを確認 |
+| WebGL vs Canvas 2D フォールバックの比較 | 3ボスとも同じ向き（頭が上） | `downloads/monblo-no001b-preview/24-boss-gl-vs-2d.png` |
+
+再撮影した画面（`downloads/monblo-no001b-preview/`、`docs/screenshots/`）で目視確認:
+
+- `03-game-390x844.png`（氷牙獣）・`16-great-boss.png`（紅蓮竜王）: 頭が上、胴体が下。
+- `tests/boss_states.py` の出力で3ボス×待機・咆哮・攻撃・被弾・怯み・撃破のすべてが同じ向き。
+- `10-weapon-5-3-launch.png`: 弓を縦に構え、矢が上向きでボス（画面上部）へ飛ぶ。
+
+### 12.5 方向チェックの実測値（SwiftShader / Chromium Headless 159）
+
+| 項目 | 実測 |
+|---|---|
+| 合成テクスチャ（上半分が白） | 上帯 184.4 / 下帯 0.0（白が上＝反転なし） |
+| 氷牙獣 | GL 上95.2・下103.2 ／ 参照 上88.5・下94.5（同じ傾向） |
+| 溶岩巨人 | GL 上128.1・下92.4 ／ 参照 上124.3・下86.5 |
+| 紅蓮竜王 | GL 上101.7・下136.2 ／ 参照 上97.8・下124.9 |
+| 弓スプライト | 最上点 y=4.8%（中心 x=200/400）／縦シャフト連続 100%／重心 x=0.498 |
+| 発射フレーム | 武器5・回転 −0.112rad・目標y 131 < 発射元y 308（上へ飛ぶ） |
+
+### 12.6 未変更・未検証（第2版でも同じ）
+
+- 物理端末・実GPU・実音・課金・ストアは未検証（§9 と同じ）。
+- ボス立ち絵の上端がHPバー行に少し重なる構図は第1版のまま（今回は向きのみ修正）。
+
+### 12.7 引き継ぎ時のコミット
+
+第2版は `feat/monblo-no001b` への追加コミット1本（`git log -1` で確認）。
+`monblo-no001b.bundle` と `downloads/MONBLO-No001B-complete-handoff.zip` は第2版の内容で再生成済み。

@@ -2,217 +2,217 @@ TAP version 13
 # Subtest: seven unique four-cell weapons
 ok 1 - seven unique four-cell weapons
   ---
-  duration_ms: 2.791232
+  duration_ms: 3.344233
   type: 'test'
   ...
 # Subtest: spawn at bottom; automatic gravity up
 ok 2 - spawn at bottom; automatic gravity up
   ---
-  duration_ms: 0.54306
+  duration_ms: 0.55
   type: 'test'
   ...
 # Subtest: walls reject movement
 ok 3 - walls reject movement
   ---
-  duration_ms: 0.16776
+  duration_ms: 0.17457
   type: 'test'
   ...
 # Subtest: rotation preserves cells and full cycle
 ok 4 - rotation preserves cells and full cycle
   ---
-  duration_ms: 0.879051
+  duration_ms: 0.837371
   type: 'test'
   ...
 # Subtest: launch locks at ceiling and new piece spawns
 ok 5 - launch locks at ceiling and new piece spawns
   ---
-  duration_ms: 0.42224
+  duration_ms: 0.863401
   type: 'test'
   ...
 # Subtest: ghost matches top landing
 ok 6 - ghost matches top landing
   ---
-  duration_ms: 0.16883
+  duration_ms: 0.23098
   type: 'test'
   ...
 # Subtest: line clear pulls remaining blocks upward and attacks
 ok 7 - line clear pulls remaining blocks upward and attacks
   ---
-  duration_ms: 0.512351
+  duration_ms: 0.818281
   type: 'test'
   ...
 # Subtest: two lines simultaneous
 ok 8 - two lines simultaneous
   ---
-  duration_ms: 0.24768
+  duration_ms: 0.32964
   type: 'test'
   ...
 # Subtest: four lines simultaneous
 ok 9 - four lines simultaneous
   ---
-  duration_ms: 0.35951
+  duration_ms: 0.70161
   type: 'test'
   ...
 # Subtest: combo grows and nonclear resets
 ok 10 - combo grows and nonclear resets
   ---
-  duration_ms: 0.41253
+  duration_ms: 0.683041
   type: 'test'
   ...
 # Subtest: boss progression and victory
 ok 11 - boss progression and victory
   ---
-  duration_ms: 0.199931
+  duration_ms: 0.26565
   type: 'test'
   ...
 # Subtest: unguarded attack
 ok 12 - unguarded attack
   ---
-  duration_ms: 0.98917
+  duration_ms: 1.372771
   type: 'test'
   ...
 # Subtest: guard reduces damage
 ok 13 - guard reduces damage
   ---
-  duration_ms: 0.17305
+  duration_ms: 0.26063
   type: 'test'
   ...
 # Subtest: perfect guard counters
 ok 14 - perfect guard counters
   ---
-  duration_ms: 0.149781
+  duration_ms: 0.17112
   type: 'test'
   ...
 # Subtest: zero hp loses
 ok 15 - zero hp loses
   ---
-  duration_ms: 0.09118
+  duration_ms: 0.12005
   type: 'test'
   ...
 # Subtest: blocked spawn loses
 ok 16 - blocked spawn loses
   ---
-  duration_ms: 0.07897
+  duration_ms: 0.08844
   type: 'test'
   ...
 # Subtest: reset after loss
 ok 17 - reset after loss
   ---
-  duration_ms: 0.09181
+  duration_ms: 0.09314
   type: 'test'
   ...
 # Subtest: bag yields all seven per cycle
 ok 18 - bag yields all seven per cycle
   ---
-  duration_ms: 0.0885
+  duration_ms: 0.0894
   type: 'test'
   ...
 # Subtest: B: 7 weapon definitions match spec/weapons.json
 ok 19 - B: 7 weapon definitions match spec/weapons.json
   ---
-  duration_ms: 3.966092
+  duration_ms: 4.382473
   type: 'test'
   ...
 # Subtest: B: 7 ids, 4 cells each, 4 unique rotations
 ok 20 - B: 7 ids, 4 cells each, 4 unique rotations
   ---
-  duration_ms: 0.65661
+  duration_ms: 0.52402
   type: 'test'
   ...
 # Subtest: B: A base damage table 18/48/95/170 (no multiplier)
 ok 21 - B: A base damage table 18/48/95/170 (no multiplier)
   ---
-  duration_ms: 0.16353
+  duration_ms: 0.1398
   type: 'test'
   ...
 # Subtest: B: combo adds 20% per step, capped at +100%
 ok 22 - B: combo adds 20% per step, capped at +100%
   ---
-  duration_ms: 0.17537
+  duration_ms: 0.16279
   type: 'test'
   ...
 # Subtest: B: each weapon normal damage is rounded integer of base x multiplier
 ok 23 - B: each weapon normal damage is rounded integer of base x multiplier
   ---
-  duration_ms: 1.414741
+  duration_ms: 1.232811
   type: 'test'
   ...
 # Subtest: B: dominant weapon by cells, tie goes to lower id
 ok 24 - B: dominant weapon by cells, tie goes to lower id
   ---
-  duration_ms: 0.132921
+  duration_ms: 0.11273
   type: 'test'
   ...
 # Subtest: B: split damage (boomerang 60/40, bow 3 arrows, sword 2 cuts) sums exactly
 ok 25 - B: split damage (boomerang 60/40, bow 3 arrows, sword 2 cuts) sums exactly
   ---
-  duration_ms: 0.57691
+  duration_ms: 0.470721
   type: 'test'
   ...
 # Subtest: B: 4+ lines raise the special flag and use the special base
 ok 26 - B: 4+ lines raise the special flag and use the special base
   ---
-  duration_ms: 0.178661
+  duration_ms: 1.06266
   type: 'test'
   ...
 # Subtest: B: hammer attack grants one next-line +15%, consumed once, no stacking
 ok 27 - B: hammer attack grants one next-line +15%, consumed once, no stacking
   ---
-  duration_ms: 0.51975
+  duration_ms: 0.481631
   type: 'test'
   ...
 # Subtest: B: buffs are cleared on boss change and on reset
 ok 28 - B: buffs are cleared on boss change and on reset
   ---
-  duration_ms: 0.44331
+  duration_ms: 0.44001
   type: 'test'
   ...
 # Subtest: B: shield weapon grants one next-hit 30% reduction, applied after guard
 ok 29 - B: shield weapon grants one next-hit 30% reduction, applied after guard
   ---
-  duration_ms: 0.370131
+  duration_ms: 0.380441
   type: 'test'
   ...
 # Subtest: B: clear event carries row/cell ids before removal
 ok 30 - B: clear event carries row/cell ids before removal
   ---
-  duration_ms: 0.26147
+  duration_ms: 0.24875
   type: 'test'
   ...
 # Subtest: B: one attack subtracts HP once even with several visual hits
 ok 31 - B: one attack subtracts HP once even with several visual hits
   ---
-  duration_ms: 0.2537
+  duration_ms: 0.18657
   type: 'test'
   ...
 # Subtest: B: defeat targets the current boss and never damages the next one
 ok 32 - B: defeat targets the current boss and never damages the next one
   ---
-  duration_ms: 0.12654
+  duration_ms: 0.12583
   type: 'test'
   ...
 # Subtest: B: no boss attack or line attack after loss/win
 ok 33 - B: no boss attack or line attack after loss/win
   ---
-  duration_ms: 0.08724
+  duration_ms: 0.08824
   type: 'test'
   ...
 # Subtest: B: guard timing constants (180ms hold / 520ms perfect) are preserved
 ok 34 - B: guard timing constants (180ms hold / 520ms perfect) are preserved
   ---
-  duration_ms: 0.05717
+  duration_ms: 0.054
   type: 'test'
   ...
 # Subtest: B: boss HP 100/210/360 and intervals preserved
 ok 35 - B: boss HP 100/210/360 and intervals preserved
   ---
-  duration_ms: 0.07614
+  duration_ms: 0.08088
   type: 'test'
   ...
 # Subtest: B: snapshot exposes HUD buffs and next queue
 ok 36 - B: snapshot exposes HUD buffs and next queue
   ---
-  duration_ms: 0.163581
+  duration_ms: 0.1435
   type: 'test'
   ...
 1..36
@@ -223,4 +223,4 @@ ok 36 - B: snapshot exposes HUD buffs and next queue
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 129.080503
+# duration_ms 163.800707

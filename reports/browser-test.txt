@@ -56,8 +56,8 @@ PASS share uses Web Share API — {'title': 'MONBLO!!', 'text': 'MONBLO!! — �
 PASS share falls back to clipboard — MONBLO!! — 逆重力武器ブロックバトル。7つの武器を鍛えてボスを討て！ [PRO] file:///worksp
 PASS settings + Pro persist after reload — {'lang': 'en', 'pro': True, 'text': 'REVERSE-GRAVITY WEAPON BATTLE'}
 PASS audio unlocks, caps voices, has compressor — {'unlocked': True, 'state': 'running', 'voices': 0, 'max': 12, 'compressor': True, 'bgm': True, 'haptics': True}
-PASS 15s performance run completes — {'frames': 421, 'avgMs': 35.59, 'avgFps': 28.1, 'p95': 50, 'peakParticles': 214, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'dpr': 1.6, 'memMB': 10, 'ua': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36', 'gl': 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)'}
+PASS 15s performance run completes — {'frames': 406, 'avgMs': 36.74, 'avgFps': 27.2, 'p95': 50, 'peakParticles': 215, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'dpr': 1.6, 'memMB': 10, 'ua': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36', 'gl': 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)'}
 
-PERF {"frames": 421, "avgMs": 35.59, "avgFps": 28.1, "p95": 50, "peakParticles": 214, "renderer": "WebGL2 GPU", "bossMode": "WebGL GPU (2D shader mesh)", "dpr": 1.6, "memMB": 10, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36", "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"}
+PERF {"frames": 406, "avgMs": 36.74, "avgFps": 27.2, "p95": 50, "peakParticles": 215, "renderer": "WebGL2 GPU", "bossMode": "WebGL GPU (2D shader mesh)", "dpr": 1.6, "memMB": 10, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36", "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"}
 
 SUMMARY 59 / 59 passed

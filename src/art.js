@@ -221,38 +221,42 @@
     },
 
     5: function bow(ctx, c) {
-      // limbs
-      const upper = 'M104 146C136 118 146 78 130 34L146 30C166 80 154 124 112 158Z';
-      const lower = 'M104 146C136 174 146 214 130 258L146 262C166 212 154 168 112 154Z';
+      // Held upright and aimed at the boss above: both limbs sweep up and out
+      // from the belly, the string is the chord across the top, and the arrow
+      // points up (-y) so the launch reads as an upward shot.
+      const left = 'M24 74C26 150 50 200 100 210L110 199C68 190 44 146 38 74Z';
+      const right = 'M176 74C174 150 150 200 100 210L90 199C132 190 156 146 162 74Z';
       glow(ctx, 'rgba(90,235,180,.85)', 22, () => {
-        fillP(ctx, upper, linear(ctx, 104, 34, 150, 158, [[0, '#ddfff0'], [.4, '#47b88d'], [.75, '#1e6b50'], [1, '#0d3a2c']]));
-        fillP(ctx, lower, linear(ctx, 104, 154, 150, 262, [[0, '#ddfff0'], [.4, '#47b88d'], [.75, '#1e6b50'], [1, '#0d3a2c']]));
+        fillP(ctx, left, linear(ctx, 24, 74, 112, 210, [[0, '#ddfff0'], [.4, '#47b88d'], [.75, '#1e6b50'], [1, '#0d3a2c']]));
+        fillP(ctx, right, linear(ctx, 176, 74, 88, 210, [[0, '#ddfff0'], [.4, '#47b88d'], [.75, '#1e6b50'], [1, '#0d3a2c']]));
       });
-      strokeP(ctx, upper, '#e8fff7', 2, .9); strokeP(ctx, lower, '#e8fff7', 2, .9);
-      // string
+      strokeP(ctx, left, '#e8fff7', 2, .9); strokeP(ctx, right, '#e8fff7', 2, .9);
+      // string: chord between the two limb tips
       glow(ctx, 'rgba(180,255,220,.9)', 10, () => {
-        strokeP(ctx, 'M130 34 130 258', 'rgba(226,255,244,.95)', 1.8);
+        strokeP(ctx, 'M31 74 169 74', 'rgba(226,255,244,.95)', 1.6);
       });
-      strokeP(ctx, 'M130 34 130 258', 'rgba(255,255,255,.65)', .8);
-      // arrow
+      strokeP(ctx, 'M31 74 169 74', 'rgba(255,255,255,.6)', .8);
+      // arrow: nocked at the string, flying up toward the boss
       glow(ctx, 'rgba(120,255,190,.95)', 14, () => {
-        strokeP(ctx, 'M96 146 206 146', '#eafff5', 4.2);
-        fillP(ctx, 'M206 146 188 136 188 156Z', linear(ctx, 188, 136, 208, 156, [[0, '#ffffff'], [.5, '#8df0c6'], [1, '#2d8a68']]));
-        fillP(ctx, 'M104 146 86 137 90 146 86 155Z', 'rgba(200,255,235,.9)');
+        strokeP(ctx, 'M100 98 100 30', '#eafff5', 4.2);
+        fillP(ctx, 'M100 14 88 40 112 40Z', linear(ctx, 88, 14, 112, 40, [[0, '#ffffff'], [.5, '#8df0c6'], [1, '#2d8a68']]));
       });
-      // grip
-      ctx.fillStyle = linear(ctx, 96, 132, 120, 132, [[0, '#0d3a2c'], [.5, '#2f7f61'], [1, '#0a2b20']]);
-      ctx.fillRect(96, 128, 22, 38);
-      for (let y = 130; y < 164; y += 8) { ctx.fillStyle = 'rgba(220,255,240,.45)'; ctx.fillRect(96, y, 22, 1.6); }
-      // glow orbs on limbs
-      for (const [x, y] of [[134, 60], [134, 232]]) {
+      // nock sitting on the string
+      ctx.fillStyle = 'rgba(226,255,244,.95)';
+      ctx.fillRect(97, 94, 6, 10);
+      // grip on the belly
+      ctx.fillStyle = linear(ctx, 87, 204, 113, 204, [[0, '#0d3a2c'], [.5, '#2f7f61'], [1, '#0a2b20']]);
+      ctx.fillRect(87, 180, 26, 40);
+      for (let y = 184; y < 218; y += 8) { ctx.fillStyle = 'rgba(220,255,240,.45)'; ctx.fillRect(87, y, 26, 1.6); }
+      // glow orbs on the limbs
+      for (const [x, y] of [[35, 122], [165, 122]]) {
         glow(ctx, 'rgba(120,255,200,.95)', 12, () => {
           ctx.fillStyle = radial(ctx, x, y, 0, 9, [[0, '#ffffff'], [.6, '#7ff0c4'], [1, 'rgba(60,180,140,0)']]);
           ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
         });
       }
-      ctx.save(); ctx.translate(84, 106); ctx.scale(1.5, 1.5);
-      root.MonbloGlyph.drawPath(ctx, 5, { fill: 'rgba(225,255,240,.9)', stroke: 'rgba(20,70,50,.8)', lineWidth: 1.2 });
+      ctx.save(); ctx.translate(76, 148); ctx.scale(1.5, 1.5);
+      glow(ctx, 'rgba(140,255,215,.9)', 8, () => root.MonbloGlyph.drawPath(ctx, 5, { fill: 'rgba(235,255,245,.95)', stroke: 'rgba(14,64,48,.9)', lineWidth: 1.2 }));
       ctx.restore();
     },
 

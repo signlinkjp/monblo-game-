@@ -1,0 +1,334 @@
+{
+  "results": [
+    {
+      "name": "320x568: opening screen visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "320x568: home fits the viewport",
+      "ok": true,
+      "detail": "{'screen': 'home', 'footBottom': 558, 'innerH': 568, 'start': True}"
+    },
+    {
+      "name": "320x568: game screen fits",
+      "ok": true,
+      "detail": "{'screen': 'game', 'innerH': 568, 'board': [168, 299], 'boardBottom': 488.953125, 'shieldBottom': 553, 'footerBottom': 566, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'fxDpr': 1.6, 'grid': [9, 16], 'piece': True}"
+    },
+    {
+      "name": "320x568: square 9x16 cells",
+      "ok": true,
+      "detail": "cell 18.7x18.7"
+    },
+    {
+      "name": "320x568: WebGL board + boss",
+      "ok": true,
+      "detail": "WebGL2 GPU / WebGL GPU (2D shader mesh)"
+    },
+    {
+      "name": "320x568: no JS errors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "390x844: opening screen visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "390x844: home fits the viewport",
+      "ok": true,
+      "detail": "{'screen': 'home', 'footBottom': 834, 'innerH': 844, 'start': True}"
+    },
+    {
+      "name": "390x844: game screen fits",
+      "ok": true,
+      "detail": "{'screen': 'game', 'innerH': 844, 'board': [238, 423], 'boardBottom': 717.96875, 'shieldBottom': 826.859375, 'footerBottom': 842, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'fxDpr': 1.6, 'grid': [9, 16], 'piece': True}"
+    },
+    {
+      "name": "390x844: square 9x16 cells",
+      "ok": true,
+      "detail": "cell 26.4x26.4"
+    },
+    {
+      "name": "390x844: WebGL board + boss",
+      "ok": true,
+      "detail": "WebGL2 GPU / WebGL GPU (2D shader mesh)"
+    },
+    {
+      "name": "390x844: no JS errors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "430x932: opening screen visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "430x932: home fits the viewport",
+      "ok": true,
+      "detail": "{'screen': 'home', 'footBottom': 922, 'innerH': 932, 'start': True}"
+    },
+    {
+      "name": "430x932: game screen fits",
+      "ok": true,
+      "detail": "{'screen': 'game', 'innerH': 932, 'board': [278, 494], 'boardBottom': 806.71875, 'shieldBottom': 914.859375, 'footerBottom': 930, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'fxDpr': 1.6, 'grid': [9, 16], 'piece': True}"
+    },
+    {
+      "name": "430x932: square 9x16 cells",
+      "ok": true,
+      "detail": "cell 30.9x30.9"
+    },
+    {
+      "name": "430x932: WebGL board + boss",
+      "ok": true,
+      "detail": "WebGL2 GPU / WebGL GPU (2D shader mesh)"
+    },
+    {
+      "name": "430x932: no JS errors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "WebGL board draws real pixels",
+      "ok": true,
+      "detail": "{'ctx': 'webgl2', 'nonBlack': 64, 'renderer': 'WebGL2 GPU', 'draws': 'gl'}"
+    },
+    {
+      "name": "context loss -> Canvas 2D -> restore WebGL",
+      "ok": true,
+      "detail": "{'before': 'WebGL2 GPU', 'during': 'Canvas 2D (WebGL復帰待ち)', 'after': 'WebGL2 GPU', 'fbVisible': 'block'}"
+    },
+    {
+      "name": "sword left tap moves",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sword right tap moves",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shield tap rotates",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "launch tap locks and scores",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sword hold repeats movement",
+      "ok": true,
+      "detail": "x=1"
+    },
+    {
+      "name": "shield hold 180ms guards, release clears",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "perfect guard <=520ms: 0 damage + 12 counter",
+      "ok": true,
+      "detail": "{'hp': 100, 'boss': 88}"
+    },
+    {
+      "name": "held guard takes ceil(25%)",
+      "ok": true,
+      "detail": "97"
+    },
+    {
+      "name": "two fingers: sword + shield at once",
+      "ok": true,
+      "detail": "{'guard': True, 'x': 0}"
+    },
+    {
+      "name": "off-screen release clears guard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "app switch pauses with overlay",
+      "ok": true,
+      "detail": "一時停止"
+    },
+    {
+      "name": "forge 0 蒼晶槍",
+      "ok": true,
+      "detail": "{'d': 20, 'w': 0, 'hits': [20], 'special': False, 'hp': 80, 'boss': 0}"
+    },
+    {
+      "name": "forge 1 黄金守護盾",
+      "ok": true,
+      "detail": "{'d': 14, 'w': 1, 'hits': [14], 'special': False, 'hp': 86, 'boss': 0}"
+    },
+    {
+      "name": "forge 2 紫鋼戦槌",
+      "ok": true,
+      "detail": "{'d': 18, 'w': 2, 'hits': [18], 'special': False, 'hp': 82, 'boss': 0}"
+    },
+    {
+      "name": "forge 3 紅蓮戦斧",
+      "ok": true,
+      "detail": "{'d': 21, 'w': 3, 'hits': [21], 'special': False, 'hp': 79, 'boss': 0}"
+    },
+    {
+      "name": "forge 4 疾風ブーメラン",
+      "ok": true,
+      "detail": "{'d': 18, 'w': 4, 'hits': [11, 7], 'special': False, 'hp': 82, 'boss': 0}"
+    },
+    {
+      "name": "forge 5 翡翠魔弓",
+      "ok": true,
+      "detail": "{'d': 20, 'w': 5, 'hits': [20], 'special': False, 'hp': 80, 'boss': 0}"
+    },
+    {
+      "name": "forge 6 雷鳴魔剣",
+      "ok": true,
+      "detail": "{'d': 19, 'w': 6, 'hits': [11, 8], 'special': False, 'hp': 341, 'boss': 0}"
+    },
+    {
+      "name": "4 lines = special 170 damage",
+      "ok": true,
+      "detail": "{'d': 170, 'w': 2, 'hits': [170], 'special': True, 'hp': 190, 'boss': 0}"
+    },
+    {
+      "name": "boss runs GPU shader mesh mode",
+      "ok": true,
+      "detail": "WebGL GPU (2D shader mesh)"
+    },
+    {
+      "name": "great boss is gated for free players",
+      "ok": true,
+      "detail": "{'gate': True, 'boss': 2, 'pro': False, 'bossName': '紅蓮竜王'}"
+    },
+    {
+      "name": "Pro unlock continues into the great boss",
+      "ok": true,
+      "detail": "{'gate': False, 'pro': True, 'boss': 2, 'name': '紅蓮竜王'}"
+    },
+    {
+      "name": "great boss battle works",
+      "ok": true,
+      "detail": "{'d': 66, 'w': 3, 'hits': [66], 'special': False, 'hp': 294, 'boss': 2}"
+    },
+    {
+      "name": "settings sheet opens with back + home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "language switches to English",
+      "ok": true,
+      "detail": "{'title': 'SETTINGS', 'start': 'START GAME', 'lang': 'en', 'bullet': 'BGM'}"
+    },
+    {
+      "name": "text size XL applies",
+      "ok": true,
+      "detail": "{'cls': 'hurt fs-xl', 'fs': '1.26'}"
+    },
+    {
+      "name": "BGM / SE / vibration switches work",
+      "ok": true,
+      "detail": "[{'on': False, 'timer': False}, False, False]"
+    },
+    {
+      "name": "effects-off (light) mode toggles",
+      "ok": true,
+      "detail": "{'on': False}"
+    },
+    {
+      "name": "quality low reduces DPR cap",
+      "ok": true,
+      "detail": "{'q': 0, 'dpr': 1}"
+    },
+    {
+      "name": "light effects still applies damage without forge flight",
+      "ok": true,
+      "detail": "{'hp': 80, 'effects': 0}"
+    },
+    {
+      "name": "privacy sheet uses t.maks.ts@gmail.com",
+      "ok": true,
+      "detail": "t.maks.ts@gmail.com"
+    },
+    {
+      "name": "settings button on a sub screen opens settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "back returns to the previous sub screen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home link from a sub screen works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "share uses Web Share API",
+      "ok": true,
+      "detail": "{'title': 'MONBLO!!', 'text': 'MONBLO!! — 逆重力武器ブロックバトル。7つの武器を鍛えてボスを討て！ [PRO]', 'url': 'file:///workspace/work/monblo/monblo-work/dist/MONBLO.html'}"
+    },
+    {
+      "name": "share falls back to clipboard",
+      "ok": true,
+      "detail": "MONBLO!! — 逆重力武器ブロックバトル。7つの武器を鍛えてボスを討て！ [PRO] file:///worksp"
+    },
+    {
+      "name": "settings + Pro persist after reload",
+      "ok": true,
+      "detail": "{'lang': 'en', 'pro': True, 'text': 'REVERSE-GRAVITY WEAPON BATTLE'}"
+    },
+    {
+      "name": "audio unlocks, caps voices, has compressor",
+      "ok": true,
+      "detail": "{'unlocked': True, 'state': 'running', 'voices': 0, 'max': 12, 'compressor': True, 'bgm': True, 'haptics': True}"
+    },
+    {
+      "name": "15s performance run completes",
+      "ok": true,
+      "detail": "{'frames': 406, 'avgMs': 36.74, 'avgFps': 27.2, 'p95': 50, 'peakParticles': 215, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'dpr': 1.6, 'memMB': 10, 'ua': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36', 'gl': 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)'}"
+    }
+  ],
+  "perf": {
+    "frames": 406,
+    "avgMs": 36.74,
+    "avgFps": 27.2,
+    "p95": 50,
+    "peakParticles": 215,
+    "renderer": "WebGL2 GPU",
+    "bossMode": "WebGL GPU (2D shader mesh)",
+    "dpr": 1.6,
+    "memMB": 10,
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+    "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "gl": {
+    "ctx": "webgl2",
+    "nonBlack": 64,
+    "renderer": "WebGL2 GPU",
+    "draws": "gl"
+  },
+  "loss": {
+    "before": "WebGL2 GPU",
+    "during": "Canvas 2D (WebGL復帰待ち)",
+    "after": "WebGL2 GPU",
+    "fbVisible": "block"
+  },
+  "audio": {
+    "unlocked": true,
+    "state": "running",
+    "voices": 0,
+    "max": 12,
+    "compressor": true,
+    "bgm": true,
+    "haptics": true
+  },
+  "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36"
+}
