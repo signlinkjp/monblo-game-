@@ -32,7 +32,7 @@
           this.comp.threshold.value = -20; this.comp.knee.value = 12; this.comp.ratio.value = 12;
           this.comp.attack.value = .003; this.comp.release.value = .18;
           this.seGain = this.ctx.createGain(); this.seGain.gain.value = this.seVol;
-          this.bgmGain = this.ctx.createGain(); this.bgmGain.gain.value = 0;
+          this.bgmGain = this.ctx.createGain(); this.bgmGain.gain.value = this.bgmOn ? this.bgmVol * .42 : 0;
           this.seGain.connect(this.master);
           this.bgmGain.connect(this.master);
           this.master.connect(this.comp).connect(this.ctx.destination);
@@ -42,7 +42,7 @@
           for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         } catch (e) { this.mode = 'error'; return false; }
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume().then(() => { if (this.bgmTimer) this.scheduleBgm(); }).catch(() => {});
       this.unlocked = true;
       this.mode = this.ctx.state;
       return true;
@@ -53,7 +53,7 @@
     setSeEnabled(v) { this.seOn = !!v; }
     setSeVolume(v) { this.seVol = Math.max(0, Math.min(1, v)); if (this.seGain) this.seGain.gain.value = this.seVol; }
     setBgmEnabled(v) { this.bgmOn = !!v; this.setBgmVolume(this.bgmVol); if (!v) this.stopBgm(); }
-    setBgmVolume(v) { this.bgmVol = Math.max(0, Math.min(1, v)); if (this.bgmGain) this.bgmGain.gain.value = this.bgmOn ? this.bgmVol * .22 : 0; }
+    setBgmVolume(v) { this.bgmVol = Math.max(0, Math.min(1, v)); if (this.bgmGain) this.bgmGain.gain.value = this.bgmOn ? this.bgmVol * .42 : 0; }
     get enabled() { return this.unlocked && this.ctx && !this.settings.muted; }
     get seEnabled() { return this.enabled && this.seOn; }
 
@@ -65,8 +65,10 @@
     }
 
     osc(type, f0, f1, dur, gain = .12, when = 0, detune = 0, target) {
-      const t = this.voice(); if (t === null) return;
-      const c = this.ctx, at = t + when;
+      const bgm = target === this.bgmGain && !!target;
+      const t = bgm ? (this.enabled && this.bgmOn && this.ctx.state === 'running' ? this.ctx.currentTime : null) : this.voice();
+      if (t === null) return;
+      const c = this.ctx, at = Math.max(t, t + when);
       const o = c.createOscillator(), g = c.createGain();
       o.type = type; o.frequency.setValueAtTime(f0, at);
       if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + dur);
@@ -139,13 +141,15 @@
       this.nextNoteTime = this.ctx.currentTime + .12;
       this.bgmTimer = setInterval(() => this.scheduleBgm(), 180);
       this.setBgmVolume(this.bgmVol);
+      this.scheduleBgm();
     }
     stopBgm() {
       if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
       if (this.bgmGain) this.bgmGain.gain.value = 0;
     }
     scheduleBgm() {
-      if (!this.ctx || !this.bgmOn) return;
+      if (!this.ctx || !this.bgmOn || this.ctx.state !== 'running') return;
+      if (this.nextNoteTime < this.ctx.currentTime - .08) this.nextNoteTime = this.ctx.currentTime + .02;
       const preset = [
         { beat: .34, bass: [110, 110, 130.8, 98], arp: [440, 523.3, 659.3, 784, 659.3, 523.3, 587.3, 440] },
         { beat: .42, bass: [82.4, 82.4, 98, 73.4], arp: [329.6, 392, 493.9, 587.3, 493.9, 392, 349.2, 329.6] },

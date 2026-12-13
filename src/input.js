@@ -51,7 +51,7 @@
         repeatId = this.track(() => { if (this.enabled()) step(); }, REPEAT_MS, true);
       };
       const end = () => {
-        this.pointers.delete(el.__pid);
+        for (const [pid, control] of this.pointers) if (control === id) this.pointers.delete(pid);
         el.classList.remove('pressed');
         if (repeatId) { this.clear(repeatId); repeatId = null; }
       };
@@ -129,7 +129,7 @@
         if (e.code === 'ArrowLeft') { this.game.move(-1); this.onTap('move'); }
         if (e.code === 'ArrowRight') { this.game.move(1); this.onTap('move'); }
         if (e.code === 'ArrowUp' || e.code === 'Space') { this.game.launch(); this.onTap('launch'); }
-        if (e.code === 'ArrowDown' || e.code === 'KeyX') { this.game.turn(); this.onTap('rotate'); }
+        if (e.code === 'KeyX') { this.game.turn(); this.onTap('rotate'); }
         if (e.code === 'KeyZ') { this.game.setGuard(true); this.guardHeld = true; shield.classList.add('guarding'); this.onGuard(true, 0); }
       });
       root.addEventListener('keyup', (e) => {
@@ -142,6 +142,8 @@
     }
 
     releaseAll() {
+      for (const timer of this.timers) this.clear(timer);
+      this.pointers.clear();
       this.guardHeld = false;
       this.shieldDown = false;
       this.clear(this.shieldTimer); this.shieldTimer = null;

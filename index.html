@@ -37,7 +37,7 @@
       <div class="bossHud">
         <div class="bossLine">
           <span id="rank" class="rank">小ボス</span>
-          <strong id="bossName">氷牙獣</strong>
+          <strong id="bossName">フロストファングビースト</strong>
           <span id="bossState" class="state">待機</span>
         </div>
         <div class="hpRow">
@@ -80,19 +80,27 @@
         <div id="next"></div>
         <small data-i18n="hud.weapon">武器</small>
         <div class="weaponCard">
-          <b id="weapon">蒼晶槍</b>
+          <b id="weapon">アズールフロストスピア</b>
           <span id="weaponMeta">氷・貫通</span>
-          <span id="weaponSpecial">氷晶貫通槍</span>
+          <span id="weaponSpecial">グレイシャルピアサー</span>
         </div>
         <span id="renderer" class="renderer">Canvas 2D</span>
       </aside>
     </section>
 
     <section class="controls">
-      <div class="swordPad">
-        <button id="left" class="pad" aria-label="左へ移動">◀</button>
-        <button id="launch" class="pad launch" aria-label="一気に上昇"><span>▲</span><small data-i18n="game.launch">発射</small></button>
-        <button id="right" class="pad" aria-label="右へ移動">▶</button>
+      <div class="swordPad" role="group" aria-label="Sword controls">
+        <svg class="swordArt" viewBox="0 0 144 110" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="bladeMetal" x1="0" x2="1"><stop stop-color="#6c9ac3"/><stop offset=".48" stop-color="#f4fcff"/><stop offset=".53" stop-color="#86badc"/><stop offset="1" stop-color="#42729a"/></linearGradient><linearGradient id="guardMetal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe5a0"/><stop offset="1" stop-color="#a57536"/></linearGradient></defs>
+          <path d="M72 2 94 27 94 63 72 78 50 63 50 27Z" fill="url(#bladeMetal)" stroke="#bce8ff" stroke-width="2"/>
+          <path d="M72 7V65" stroke="#fff" opacity=".6" stroke-width="1.4"/>
+          <path d="M4 57 48 51 72 64 96 51 140 57 134 79 91 77 82 85 62 85 53 77 10 79Z" fill="url(#guardMetal)" stroke="#ffe6a3" stroke-width="1.7"/>
+          <path d="M63 83H81L83 100 72 108 61 100Z" fill="#426180" stroke="#c6a16b" stroke-width="2"/>
+          <path d="M64 88 80 91M64 94 80 97" stroke="#a6c4db" stroke-width="2"/>
+        </svg>
+        <button id="left" class="pad swordWing" data-i18n-aria="control.left" aria-label="左へ移動">◀</button>
+        <button id="launch" class="pad launch" data-i18n-aria="control.launch" aria-label="一気に上昇"><span>▲</span></button>
+        <button id="right" class="pad swordWing" data-i18n-aria="control.right" aria-label="右へ移動">▶</button>
       </div>
       <div class="hint">
         <b data-i18n="game.hintTitle">ライン完成 → 鍛造 → 攻撃</b>
@@ -101,7 +109,7 @@
         <small data-i18n="game.hintPerfect">攻撃520ms以内の防御はジャスト</small>
         <button id="restart" class="mini" data-i18n="game.restart">リスタート</button>
       </div>
-      <button id="shield" aria-label="盾 タップで回転・長押しで防御">
+      <button id="shield" data-i18n-aria="control.shield" aria-label="盾 タップで回転・長押しで防御">
         <svg viewBox="0 0 100 112" aria-hidden="true">
           <defs>
             <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
@@ -196,7 +204,7 @@
       <p data-i18n="howto.p2">左の剣：左右移動（長押しで連続移動）、刃で一気に上昇。右の盾：タップで回転、長押しで防御。</p>
       <p data-i18n="howto.p3">敵の攻撃ゲージが満ちる前に盾を長押し。防御開始から520ms以内ならジャスト防御で0ダメージ＋12反撃。</p>
       <p data-i18n="howto.p4">7種の武器はそれぞれ固有の効果を持ちます。4ライン以上で必殺技演出。同じ武器を揃えるほど攻撃が伸びます。</p>
-      <p data-i18n="howto.p5">小ボス・中ボスは無料。大ボス「紅蓮竜王」と追加モードはプロモードで解放されます。</p>
+      <p data-i18n="howto.p5">小ボス・中ボスは無料。大ボス「クリムゾンドラゴンキング」と追加モードはプロモードで解放されます。</p>
       <p data-i18n="howto.p6">エンドレス：撃破するたびに次のボスが強化されてループします。倒した数とウェーブ、スコアのベストを記録。</p>
       <p data-i18n="howto.p7">タイムアタック：120秒のカウントダウンで何体倒せるかを競います。終了時にスコアとベストを表示。</p>
     </div>
@@ -279,10 +287,10 @@
       <button class="homeLink icon" data-home data-i18n-aria="nav.home" aria-label="ホーム">⌂</button>
     </header>
     <div class="sheetBody proBody">
-      <p class="lead" data-i18n="pro.lead">大ボス「紅蓮竜王」への挑戦権と、追加ゲームモードを解放します。</p>
+      <p class="lead" data-i18n="pro.lead">大ボス「クリムゾンドラゴンキング」への挑戦権と、追加ゲームモードを解放します。</p>
       <ul class="freeList"><li data-i18n="pro.free">無料で遊べる範囲</li></ul>
       <ul class="plusList">
-        <li data-i18n="pro.plus1">紅蓮竜王（大ボス）への挑戦権</li>
+        <li data-i18n="pro.plus1">クリムゾンドラゴンキング（大ボス）への挑戦権</li>
         <li data-i18n="pro.plus2">追加モード：エンドレス／タイムアタック</li>
         <li data-i18n="pro.plus3">プロモード表示とシェア用バッジ</li>
       </ul>
@@ -300,7 +308,7 @@
   <div id="proGate" class="modal" hidden>
     <div class="modalCard">
       <h2 data-i18n="pro.gateTitle">ここから先はプロモード</h2>
-      <p data-i18n="pro.gateBody">大ボス「紅蓮竜王」はプロモード限定です。</p>
+      <p data-i18n="pro.gateBody">大ボス「クリムゾンドラゴンキング」はプロモード限定です。</p>
       <button id="gateContinue" class="bigStart" data-i18n="pro.gateContinue">プロモードで続ける</button>
       <button id="gateHome" class="mini" data-i18n="pro.gateBack">ホームへ戻る</button>
     </div>

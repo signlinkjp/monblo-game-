@@ -97,7 +97,7 @@ void main(){
     base+=vCol*0.35*pulse;
     base+=vec3(0.9)*bord*0.35;
   }else if(type>0.5){
-    base+=vec3(0.0);
+    base=max(base, vCol*0.77); // fixed pieces stay fully visible
   }
   gl_FragColor=vec4(base,inside*alpha);
 }`;
@@ -213,7 +213,11 @@ void main(){
       };
       const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
       const empty = rgb('#12c8ff');
-      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (game.board[y][x] < 0) push(x, y, empty, 1, 0, 0, -1);
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const id = game.board[y][x];
+        if (id < 0) push(x, y, empty, 1, 0, 0, -1);
+        else if (WEAPONS[id]) push(x, y, rgb(WEAPONS[id].color), 1, 1, id % 3, id);
+      }
       if (game.piece && game.status === 'playing') {
         const ghost = game.ghost();
         for (const [x, y] of ghost.shape) {
@@ -235,7 +239,7 @@ void main(){
       if (this.verts.length !== need) this.verts = new Float32Array(need);
       this.verts.set(data);
       gl.viewport(0, 0, w, h);
-      gl.clearColor(0.016, 0.033, 0.063, 1);
+      gl.clearColor(0.065, 0.115, 0.18, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(this.prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
@@ -254,7 +258,7 @@ void main(){
       if (!ctx) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = '#040a12'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#111d2e'; ctx.fillRect(0, 0, w, h);
       const cols = game.width, rows = game.height;
       const cw = w / cols, ch = h / rows;
       const rr = (x, y, ww, hh, r) => {
@@ -281,7 +285,7 @@ void main(){
           return;
         }
         const g = ctx.createLinearGradient(px, py, px + ww * .2, py + hh);
-        g.addColorStop(0, wp.color); g.addColorStop(.55, wp.color); g.addColorStop(1, '#1d2b3a');
+        g.addColorStop(0, wp.color); g.addColorStop(.55, wp.color); g.addColorStop(1, wp.color);
         ctx.fillStyle = g;
         rr(px, py, ww, hh, cw * .15); ctx.fill();
         // bevel + top light
@@ -289,7 +293,7 @@ void main(){
         const lg = ctx.createLinearGradient(px, py, px, py + hh * .6);
         lg.addColorStop(0, 'rgba(255,255,255,.42)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = lg; ctx.fillRect(px, py, ww, hh * .6);
-        ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.fillRect(px, py + hh * .72, ww, hh * .3);
+        ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(px, py + hh * .72, ww, hh * .3);
         // specular streak
         ctx.globalAlpha = .28; ctx.fillStyle = '#eaf6ff';
         ctx.beginPath(); ctx.moveTo(px - ww * .2, py + hh * .55); ctx.lineTo(px + ww * .55, py - hh * .2);

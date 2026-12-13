@@ -250,30 +250,27 @@
 
   function drawMini(cv, id) {
     const wp = WEAPONS[id];
-    const dpr = 2, S = 40;
+    const dpr = 2, S = 48;
     cv.width = S * dpr; cv.height = S * dpr;
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, S, S);
     const cells = wp.shape;
     const mx = Math.max(...cells.map(c => c[0])) + 1, my = Math.max(...cells.map(c => c[1])) + 1;
-    const cs = Math.min(12, 32 / Math.max(mx, my));
+    const cs = Math.min(15, 40 / Math.max(mx, my));
     const ox = (S - mx * cs) / 2, oy = (S - my * cs) / 2;
     for (const [x, y] of cells) {
       const g = ctx.createLinearGradient(0, oy + y * cs, 0, oy + (y + 1) * cs);
-      g.addColorStop(0, wp.color); g.addColorStop(1, '#16232f');
+      g.addColorStop(0, wp.color); g.addColorStop(1, wp.color);
       ctx.fillStyle = g;
       ctx.beginPath();
       const rr = 2.5, px = ox + x * cs + .6, py = oy + y * cs + .6, ww = cs - 1.2, hh = cs - 1.2;
       ctx.moveTo(px + rr, py); ctx.arcTo(px + ww, py, px + ww, py + hh, rr);
       ctx.arcTo(px + ww, py + hh, px, py + hh, rr); ctx.arcTo(px, py + hh, px, py, rr);
       ctx.arcTo(px, py, px + ww, py, rr); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.78)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(px + 1.5, py + 1.5, Math.max(0, ww - 3), Math.max(0, hh * .23));
     }
-    ctx.save();
-    ctx.translate(S / 2 - cs * .55, S / 2 - cs * .6);
-    ctx.scale(cs * 1.15 / 24, cs * 1.15 / 24);
-    MonbloGlyph.drawPath(ctx, id, { fill: 'rgba(255,255,255,.95)', stroke: 'rgba(8,16,24,.9)', lineWidth: 1.4 });
-    ctx.restore();
   }
 
   function drawHero() {
@@ -317,9 +314,9 @@
       row.className = 'nextRow';
       const cv = document.createElement('canvas');
       drawMini(cv, id);
-      const sp = document.createElement('span');
-      sp.textContent = L.weapon(WEAPONS[id]);
-      row.append(cv, sp);
+      cv.setAttribute('role', 'img');
+      cv.setAttribute('aria-label', WEAPONS[id].type + ' — ' + L.weapon(WEAPONS[id]));
+      row.append(cv);
       return row;
     }));
   }
@@ -581,6 +578,7 @@
     toast(L.t(mode === 'endless' ? 'toast.modeEndless' : mode === 'timeattack' ? 'toast.modeTime' : 'toast.start'), mode === 'story' ? 1400 : 2800);
   }
   function resume() {
+    sound.unlock();
     paused = false; running = true;
     show('game');
     $('overlay').hidden = true;
@@ -748,7 +746,7 @@
   };
   $('gateHome').onclick = () => { $('proGate').hidden = true; home(); };
 
-  $('bgmOn').onchange = (e) => { settings.bgm = e.target.checked; sound.setBgmEnabled(settings.bgm); if (settings.bgm) sound.startBgm(game.bossIndex); else sound.stopBgm(); saveSettings(); updateAudioNote(); };
+  $('bgmOn').onchange = (e) => { settings.bgm = e.target.checked; sound.setBgmEnabled(settings.bgm); if (settings.bgm) { sound.unlock(); sound.startBgm(game.bossIndex); } else sound.stopBgm(); saveSettings(); updateAudioNote(); };
   $('bgmVol').oninput = (e) => { settings.bgmVol = e.target.value / 100; sound.setBgmVolume(settings.bgmVol); saveSettings(); };
   $('seOn').onchange = (e) => { settings.se = e.target.checked; sound.setSeEnabled(settings.se); refreshSoundButton(); saveSettings(); updateAudioNote(); };
   $('seVol').oninput = (e) => { settings.seVol = e.target.value / 100; sound.setSeVolume(settings.seVol); saveSettings(); };
@@ -782,7 +780,7 @@
     settings.muted = !settings.muted;
     sound.setMuted(settings.muted); saveSettings();
     refreshSoundButton();
-    if (!settings.muted) { sound.unlock(); sound.ui(); }
+    if (!settings.muted) { sound.unlock(); sound.ui(); if (current === 'game' && running) sound.startBgm(game.bossIndex); }
     updateAudioNote();
   };
 
