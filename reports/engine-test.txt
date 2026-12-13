@@ -1,0 +1,122 @@
+
+> monblo@0.1.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: seven unique four-cell weapons
+ok 1 - seven unique four-cell weapons
+  ---
+  duration_ms: 1.530686
+  type: 'test'
+  ...
+# Subtest: spawn at bottom; automatic gravity up
+ok 2 - spawn at bottom; automatic gravity up
+  ---
+  duration_ms: 0.855606
+  type: 'test'
+  ...
+# Subtest: walls reject movement
+ok 3 - walls reject movement
+  ---
+  duration_ms: 1.89146
+  type: 'test'
+  ...
+# Subtest: rotation preserves cells and full cycle
+ok 4 - rotation preserves cells and full cycle
+  ---
+  duration_ms: 1.654199
+  type: 'test'
+  ...
+# Subtest: launch locks at ceiling and new piece spawns
+ok 5 - launch locks at ceiling and new piece spawns
+  ---
+  duration_ms: 0.667418
+  type: 'test'
+  ...
+# Subtest: ghost matches top landing
+ok 6 - ghost matches top landing
+  ---
+  duration_ms: 0.625446
+  type: 'test'
+  ...
+# Subtest: line clear pulls remaining blocks upward and attacks
+ok 7 - line clear pulls remaining blocks upward and attacks
+  ---
+  duration_ms: 1.10081
+  type: 'test'
+  ...
+# Subtest: two lines simultaneous
+ok 8 - two lines simultaneous
+  ---
+  duration_ms: 0.427262
+  type: 'test'
+  ...
+# Subtest: four lines simultaneous
+ok 9 - four lines simultaneous
+  ---
+  duration_ms: 0.640618
+  type: 'test'
+  ...
+# Subtest: combo grows and nonclear resets
+ok 10 - combo grows and nonclear resets
+  ---
+  duration_ms: 1.146387
+  type: 'test'
+  ...
+# Subtest: boss progression and victory
+ok 11 - boss progression and victory
+  ---
+  duration_ms: 0.435154
+  type: 'test'
+  ...
+# Subtest: unguarded attack
+ok 12 - unguarded attack
+  ---
+  duration_ms: 0.475854
+  type: 'test'
+  ...
+# Subtest: guard reduces damage
+ok 13 - guard reduces damage
+  ---
+  duration_ms: 0.409386
+  type: 'test'
+  ...
+# Subtest: perfect guard counters
+ok 14 - perfect guard counters
+  ---
+  duration_ms: 2.324351
+  type: 'test'
+  ...
+# Subtest: zero hp loses
+ok 15 - zero hp loses
+  ---
+  duration_ms: 0.118105
+  type: 'test'
+  ...
+# Subtest: blocked spawn loses
+ok 16 - blocked spawn loses
+  ---
+  duration_ms: 0.081951
+  type: 'test'
+  ...
+# Subtest: reset after loss
+ok 17 - reset after loss
+  ---
+  duration_ms: 0.085937
+  type: 'test'
+  ...
+# Subtest: bag yields all seven per cycle
+ok 18 - bag yields all seven per cycle
+  ---
+  duration_ms: 0.152136
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 138.417509

@@ -1,0 +1,10 @@
+renderer Canvas 2D
+art PASS
+layout 390x844 PASS
+layout 360x640 PASS
+layout 430x932 PASS
+start / actual touch move / rotate / launch PASS
+shield hold/release PASS
+line clear / damage UI PASS
+pause/resume/reset PASS
+JS errors 0
