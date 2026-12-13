@@ -1,12 +1,15 @@
 'use strict';
-/* MONBLO!! No.001-B — app shell.
+/* MONBLO!! No.001-C — app shell.
    Screens: opening -> home -> game, with sheets for how-to / settings /
-   privacy / Pro and a Pro gate before the great boss. The engine owns game
-   state; this file only reacts to events and drives visuals, audio and screens. */
+   privacy / Pro and a Pro gate before the great boss. No.001-C adds the two
+   Pro modes (endless / time attack), best-score storage and the native store
+   bridge. The engine owns game state; this file only reacts to events and
+   drives visuals, audio and screens. */
 (function () {
   const { Game, WEAPONS, BOSSES } = Monblo;
   const D = MonbloData;
   const L = MonbloI18N;
+  const B = window.MonbloBridge;
   const $ = (id) => document.getElementById(id);
   const ART = window.MONBLO_ART || {};
   const artSrc = (b) => ART[b.asset] || ('assets/' + b.asset + '-hi.webp');
@@ -18,9 +21,23 @@
     vibrate: true, effects: true, quality: 1, lang: 'ja', font: 's', pro: false
   };
   let settings = { ...DEFAULTS };
-  try { Object.assign(settings, JSON.parse(localStorage.getItem('monblo.no001b.settings') || '{}')); } catch (e) { /* ignore */ }
-  if (/[#&?]pro=1/.test(location.hash)) settings.pro = true;
-  const saveSettings = () => { try { localStorage.setItem('monblo.no001b.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } };
+  try {
+    const raw = localStorage.getItem('monblo.no001c.settings') || localStorage.getItem('monblo.no001b.settings');
+    Object.assign(settings, JSON.parse(raw || '{}'));
+  } catch (e) { /* ignore */ }
+  if (!B.available() && /[#&?]pro=1/.test(location.hash)) settings.pro = true;
+  const saveSettings = () => { try { localStorage.setItem('monblo.no001c.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } };
+
+  // ---------- best scores (endless / time attack) ----------
+  const RECORD_KEY = 'monblo.no001c.records';
+  const records = { endless: { ...D.EMPTY_RECORD }, timeattack: { ...D.EMPTY_RECORD } };
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECORD_KEY) || '{}');
+    for (const m of ['endless', 'timeattack']) {
+      if (raw && raw[m]) records[m] = D.mergeRecord(records[m], raw[m]).record;
+    }
+  } catch (e) { /* ignore */ }
+  const saveRecords = () => { try { localStorage.setItem(RECORD_KEY, JSON.stringify(records)); } catch (e) { /* ignore */ } };
 
   // ---------- systems ----------
   const game = new Game({ onEvent: onEvent });
@@ -37,26 +54,49 @@
   let current = 'opening';
   let sheetFrom = 'home';
   let wasRunning = false;
-  let running = false, paused = false, last = 0, bossReady = -1;
+  let running = false, paused = false, last = 0, bossReady = 'init';
   let pendingClear = null, lastRoar = 0, toastUntil = 0, gateShown = false;
   const frameTimes = [];
   let fpsFrames = 0, fpsAt = performance.now(), fps = 0;
   const hudCache = {};
-  let pro = !!settings.pro;
+  let pro = B.available() ? false : !!settings.pro;
+  let mode = 'story';          // story | endless | timeattack
+  let pendingMode = null;      // mode chosen behind the Pro sheet
+  let runRecorded = false;     // best-score saved once per run
 
   window.game = game;
   window.MONBLO = {
     game, renderer, boss, fx, sound, get screen() { return current; },
-    get pro() { return pro; }, setPro, ui: { show, openSheet, closeSheet, start, pause, restart, home, share },
-    settings: () => ({ ...settings }), version: 'no001b'
+    get pro() { return pro; }, setPro, ui: { show, openSheet, closeSheet, start, pause, restart, home, share, startMode },
+    startMode: (m) => startMode(m),
+    settings: () => ({ ...settings }), version: 'no001c', native: B,
+    get mode() { return mode; }, get records() { return JSON.parse(JSON.stringify(records)); }
   };
 
   // ---------- helpers ----------
   function fmt(n) { return n.toLocaleString(settings.lang === 'en' ? 'en-US' : 'ja-JP'); }
   function setText(id, v) { const el = $(id); if (!el) return; if (hudCache[id] !== v) { hudCache[id] = v; el.textContent = v; } }
   function toast(msg, ms = 1500) { $('warn').textContent = msg; toastUntil = performance.now() + ms; }
+  // Sound button label without innerHTML (no HTML parsing of dynamic text).
+  function refreshSoundButton() {
+    const el = $('sound');
+    if (!el) return;
+    const on = !(settings.muted || !settings.se);
+    const b = document.createElement('b');
+    b.textContent = on ? 'ON' : 'OFF';
+    el.replaceChildren('♪', b);
+  }
   function stateLabel(name) { return L.t('state.' + name); }
   function setBossState(name) { const el = $('bossState'); el.className = 'state ' + name; el.textContent = stateLabel(name); }
+  function rankLabel() {
+    if (game.mode === 'endless') return L.t('hud.wave', { n: game.wave });
+    if (game.mode === 'timeattack') return L.t('mode.timeattack');
+    return L.rank(game.boss);
+  }
+  function clockText(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
 
   // ---------- screens ----------
   const SCREENS = ['opening', 'home', 'game', 'howto', 'settings', 'privacy', 'pro'];
@@ -82,6 +122,7 @@
     if (back === 'game' && wasRunning) resume();
   }
   function home() {
+    finishRun();
     running = false; paused = false;
     controls.releaseAll();
     sound.stopBgm();
@@ -89,33 +130,81 @@
   }
 
   // ---------- Pro ----------
-  function setPro(v) {
-    pro = !!v;
+  function setPro(v, source = 'dev') {
+    const on = !!v;
+    // With a native store attached, only the store answers may change Pro:
+    // the URL hash, the console API, the dev toggle and a Pro flag left in a
+    // previous browser preview are all ignored.
+    if (B.available() && source !== 'native' && source !== 'store') return pro;
+    pro = on;
     settings.pro = pro; saveSettings();
     $('proToggle').checked = pro;
     $('proToggle2').checked = pro;
     $('homeProBadge').hidden = !pro;
     $('proState').textContent = pro ? L.t('pro.active') : L.t('home.modesNote');
+    updateModeCards();
+    updateProCopy();
+    return pro;
+  }
+
+  function updateProCopy() {
+    const native = B.available();
+    const cta = $('proCta');
+    if (cta) {
+      cta.disabled = pro;
+      cta.style.opacity = pro ? .55 : 1;
+      cta.textContent = pro ? L.t('pro.active') : (native ? L.t('pro.cta') : L.t('pro.ctaPreview'));
+    }
+    document.querySelectorAll('.devRow').forEach((el) => { el.hidden = native; });
+    const note = $('proPreviewNote');
+    if (note) note.textContent = native ? L.t('pro.storeNote') : L.t('pro.previewNote');
+    const homeNote = $('homeModesNote');
+    if (homeNote) homeNote.textContent = L.t(pro ? 'home.modesNotePro' : 'home.modesNote');
+    const pend = $('proPending');
+    if (pend) {
+      pend.hidden = !pendingMode;
+      pend.textContent = pendingMode ? L.t('pro.pending', { mode: L.t('mode.' + pendingMode) }) : '';
+    }
+  }
+
+  function updateModeCards() {
     document.querySelectorAll('.modeCard').forEach((c) => {
       c.classList.toggle('unlocked', pro);
       const lock = c.querySelector('.lock');
-      if (lock) lock.textContent = pro ? L.t('pro.active') : L.t('mode.locked');
+      if (lock) {
+        lock.textContent = pro ? L.t('mode.play') : L.t('mode.locked');
+        lock.classList.toggle('ready', pro);
+      }
+      const best = c.querySelector('.modeBest');
+      if (best) best.textContent = modeBestText(c.dataset.mode);
     });
-    $('proCta').disabled = pro;
-    $('proCta').style.opacity = pro ? .55 : 1;
+  }
+
+  function modeBestText(m) {
+    const r = records[m];
+    return r && r.score > 0 ? L.t('mode.best', { score: fmt(r.score) }) : L.t('mode.bestNone');
   }
 
   // ---------- HUD ----------
   function updateHud(now) {
     const b = game.boss;
-    if (bossReady !== game.bossIndex) {
-      bossReady = game.bossIndex;
+    if (bossReady !== game.bossIndex + ':' + game.wave) {
+      bossReady = game.bossIndex + ':' + game.wave;
       $('bossName').textContent = L.boss(b);
-      $('rank').textContent = L.rank(b);
+      $('rank').textContent = rankLabel();
     }
     setText('bossHP', `HP ${game.bossHP}/${b.hp}`);
     setText('playerHP', String(game.playerHP));
-    setText('stage', `${game.level} / 3`);
+    if (game.mode === 'story') {
+      setText('stage', `${game.level} / 3`);
+      $('stage').classList.remove('low');
+    } else if (game.mode === 'endless') {
+      setText('stage', L.t('hud.kills', { n: game.kills }));
+      $('stage').classList.remove('low');
+    } else {
+      setText('stage', '⏱ ' + clockText(game.timeLeft));
+      $('stage').classList.toggle('low', game.timeLeft <= 15000 && game.status === 'playing');
+    }
     setText('score', fmt(game.score));
     setText('combo', game.combo ? '×' + game.combo : '—');
     setText('lines', String(game.lines));
@@ -218,8 +307,8 @@
     const r = $('bossCv').getBoundingClientRect();
     return { x: r.left + r.width * .5, y: r.top + r.height * .48 };
   }
-  function showBoss(index, animateIn = true) {
-    const b = BOSSES[index];
+  function showBoss(def = game.boss, animateIn = true) {
+    const b = def || game.boss;
     boss.setBoss(b, artSrc(b));
     boss.setState('idle');
     if (animateIn) {
@@ -230,8 +319,9 @@
         $('bossCv').style.opacity = '1';
       });
     }
+    bossReady = 'init';
     $('bossName').textContent = L.boss(b);
-    $('rank').textContent = L.rank(b);
+    $('rank').textContent = rankLabel();
     setBossState('idle');
   }
 
@@ -292,12 +382,15 @@
         boss.setState('defeat');
         setBossState('defeat');
         sound.defeat();
-        if (game.bossIndex < BOSSES.length - 1) setTimeout(() => { if (game.status === 'playing') showBoss(game.bossIndex); }, 1250);
+        const more = game.mode === 'story' ? game.bossIndex < BOSSES.length - 1 : game.status === 'playing';
+        if (more) setTimeout(() => { if (game.status === 'playing') showBoss(game.boss); }, 1250);
         break;
       }
       case 'nextBoss': {
-        if (game.bossIndex === 2 && !pro) { showProGate(); break; }
-        toast(settings.lang === 'en' ? 'Next boss!' : '次のボスが出現！', 1600);
+        if (game.mode === 'story' && game.bossIndex === 2 && !pro) { showProGate(); break; }
+        if (game.mode === 'endless') toast(L.t('toast.wave', { n: game.wave, kills: game.kills }), 1900);
+        else if (game.mode === 'timeattack') toast(L.t('toast.kill', { n: game.kills }), 1500);
+        else toast(settings.lang === 'en' ? 'Next boss!' : '次のボスが出現！', 1600);
         setBossState('idle');
         break;
       }
@@ -311,8 +404,9 @@
       }
       case 'rotate': sound.rotate(); break;
       case 'lock': sound.lock(); break;
-      case 'won': endGame(true); break;
-      case 'lost': endGame(false, e.reason); break;
+      case 'won': endGame('won'); break;
+      case 'lost': endGame('lost', e.reason); break;
+      case 'timeup': endGame('timeup'); break;
       case 'reset': break;
     }
   }
@@ -325,25 +419,53 @@
     $('proGate').hidden = false;
     toast(L.t('toast.gate'), 2000);
   }
-  function gateContinue() {
-    setPro(true);
-    $('proGate').hidden = true;
-    resume();
+
+  function finishRun() {
+    if (game.mode === 'story') return null;
+    if (runRecorded) return null;
+    runRecorded = true;
+    const merged = D.mergeRecord(records[game.mode], {
+      score: game.score, kills: game.kills, wave: game.wave, lines: game.lines
+    });
+    records[game.mode] = merged.record;
+    if (merged.improved) saveRecords();
+    updateModeCards();
+    return merged;
   }
 
-  function endGame(won, reason) {
+  function endGame(result, reason) {
     running = false; paused = false;
     controls.releaseAll();
-    $('bossState').textContent = won ? stateLabel('won') : stateLabel('lost');
+    const won = result === 'won';
+    $('bossState').textContent = won ? stateLabel('won')
+      : (result === 'timeup' ? stateLabel('timeup') : stateLabel('lost'));
+    const merged = finishRun();
+    // The defeat dissolve needs a beat; time up should show the result at once.
     setTimeout(() => {
-      $('overlayTitle').textContent = won ? L.t('overlay.winTitle') : L.t('overlay.loseTitle');
-      $('overlayText').textContent = won
-        ? (settings.lang === 'en' ? `Final score ${fmt(game.score)} / ${game.lines} lines` : `最終スコア ${fmt(game.score)} ／ ${game.lines} ライン`)
-        : `${reason === 'hp' ? L.t('overlay.loseHp') : L.t('overlay.loseSpawn')}。 ${settings.lang === 'en' ? 'Score' : 'スコア'} ${fmt(game.score)}`;
+      if (game.mode === 'story') {
+        $('overlayBest').hidden = true;
+        $('overlayTitle').textContent = won ? L.t('overlay.winTitle') : L.t('overlay.loseTitle');
+        $('overlayText').textContent = won
+          ? (settings.lang === 'en' ? `Final score ${fmt(game.score)} / ${game.lines} lines` : `最終スコア ${fmt(game.score)} ／ ${game.lines} ライン`)
+          : `${reason === 'hp' ? L.t('overlay.loseHp') : L.t('overlay.loseSpawn')}。 ${settings.lang === 'en' ? 'Score' : 'スコア'} ${fmt(game.score)}`;
+      } else {
+        const best = records[game.mode] ? records[game.mode].score : 0;
+        $('overlayTitle').textContent = result === 'timeup'
+          ? L.t('overlay.timeupTitle')
+          : game.mode === 'timeattack'
+            ? L.t('overlay.taTitle')
+            : L.t('overlay.endlessTitle', { wave: game.wave });
+        $('overlayText').textContent = L.t('overlay.modeResult', {
+          score: fmt(game.score), kills: game.kills, lines: game.lines
+        });
+        $('overlayBest').hidden = false;
+        $('overlayBest').textContent = L.t('overlay.best', { score: fmt(best) })
+          + (merged && merged.improved ? '  ' + L.t('overlay.newBest') : '');
+      }
       $('start').textContent = L.t('overlay.retry');
       $('overlay').hidden = false;
       if (won) sound.win(); else sound.lose();
-    }, 900);
+    }, result === 'timeup' ? 200 : 900);
   }
 
   // ---------- loop ----------
@@ -398,25 +520,43 @@
   }
 
   // ---------- start / pause / restart ----------
+  function startMode(m) {
+    if (!D.canStartMode(m, pro)) {
+      pendingMode = m;
+      if (current !== 'pro') openSheet('pro');
+      updateProCopy();
+      toast(L.t('pro.modeLocked'), 2200);
+      return false;
+    }
+    mode = m;
+    pendingMode = null;
+    sound.unlock(); sound.ui();
+    paused = false;
+    start();
+    return true;
+  }
+
   function start() {
     sound.unlock();
-    sound.startBgm(game.bossIndex);
     controls.releaseAll();
     if (!paused) {
-      game.reset();
+      game.reset(mode);
       fx.effects.length = 0;
       fx.particles.forEach(p => fx.pool.push(p)); fx.particles.length = 0;
-      showBoss(0);
+      showBoss(game.boss);
       lastRoar = 0; pendingClear = null; gateShown = false;
+      runRecorded = false;
     }
+    sound.startBgm(game.bossIndex);
     paused = false; running = true;
     show('game');
     $('overlay').hidden = true;
+    $('overlayBest').hidden = true;
     $('pause').textContent = 'Ⅱ';
     last = performance.now();
     layoutBoard();
     renderer.draw(game, last);
-    toast(L.t('toast.start'), 1400);
+    toast(L.t(mode === 'endless' ? 'toast.modeEndless' : mode === 'timeattack' ? 'toast.modeTime' : 'toast.start'), mode === 'story' ? 1400 : 2800);
   }
   function resume() {
     paused = false; running = true;
@@ -440,16 +580,18 @@
   function restart() {
     sound.unlock();
     paused = false;
-    game.reset();
-    showBoss(0);
+    game.reset(mode);
+    showBoss(game.boss);
     running = true;
+    runRecorded = false;
     show('game');
     $('overlay').hidden = true;
+    $('overlayBest').hidden = true;
     $('pause').textContent = 'Ⅱ';
     last = performance.now();
     fx.effects.length = 0;
     sound.startBgm(0);
-    toast(L.t('toast.start'), 1200);
+    toast(L.t(mode === 'endless' ? 'toast.modeEndless' : mode === 'timeattack' ? 'toast.modeTime' : 'toast.start'), 1600);
   }
 
   // ---------- share ----------
@@ -504,10 +646,44 @@
     $('vibOn').checked = settings.vibrate;
     $('fxMode').value = settings.effects ? 'full' : 'light';
     $('qualityMode').value = settings.quality ? 'high' : 'low';
-    $('sound').innerHTML = settings.muted || !settings.se ? '♪<b>OFF</b>' : '♪<b>ON</b>';
-    setPro(settings.pro);
+    refreshSoundButton();
+    setPro(settings.pro, 'boot');
+    updateModeCards();
+    updateProCopy();
     saveSettings();
     updateAudioNote();
+  }
+
+  // Pro is enabled through the store when the native bridge exists; in the
+  // browser preview there is no purchase, so the local flag is used and the
+  // sheet says so. Returns true only when Pro is active afterwards.
+  async function enablePro() {
+    if (pro) return true;
+    if (B.available()) {
+      const res = await B.purchasePro();
+      if (res && res.ok) {
+        setPro(true, 'store');
+        sound.buff();
+        toast(L.t('pro.purchased'), 2200);
+        return true;
+      }
+      toast(L.t(res && res.reason === 'cancel' ? 'pro.purchaseCancel' : 'pro.purchaseFailed'), 2600);
+      return false;
+    }
+    setPro(true, 'dev');
+    sound.buff();
+    return true;
+  }
+
+  function resumeAfterPro() {
+    const m = pendingMode;
+    pendingMode = null;
+    if (m && D.canStartMode(m, pro)) {
+      closeSheet();
+      startMode(m);
+    } else {
+      updateProCopy();
+    }
   }
 
   function updateAudioNote() {
@@ -521,32 +697,34 @@
   // ---------- wiring ----------
   $('opening').addEventListener('pointerdown', () => { sound.unlock(); sound.ui(); show('home'); });
   $('opening').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') show('home'); });
-  $('homeStart').onclick = () => { sound.unlock(); sound.ui(); start(); };
+  $('homeStart').onclick = () => { sound.unlock(); sound.ui(); mode = 'story'; start(); };
   $('homeHowto').onclick = () => { sound.ui(); openSheet('howto'); };
   $('homeSettings').onclick = () => { sound.ui(); openSheet('settings'); };
   $('homeSettings2').onclick = () => { sound.ui(); openSheet('settings'); };
   $('homePro').onclick = () => { sound.ui(); openSheet('pro'); };
   $('homeShare').onclick = () => { sound.ui(); share(); };
   document.querySelectorAll('.modeCard').forEach((c) => {
-    c.onclick = () => {
-      sound.ui();
-      if (!pro) openSheet('pro');
-      else toast(L.t('pro.modeSoon'), 2200);
-    };
+    c.onclick = () => { sound.ui(); startMode(c.dataset.mode); };
   });
   document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { sound.ui(); closeSheet(); }; });
   document.querySelectorAll('[data-home]').forEach((b) => { b.onclick = () => { sound.ui(); home(); }; });
   document.querySelectorAll('[data-settings]').forEach((b) => { b.onclick = () => { sound.ui(); openSheet('settings'); }; });
   $('openPrivacy').onclick = () => { sound.ui(); openSheet('privacy'); };
-  $('proCta').onclick = () => { sound.ui(); setPro(true); sound.buff(); };
-  $('proToggle').onchange = (e) => setPro(e.target.checked);
-  $('proToggle2').onchange = (e) => setPro(e.target.checked);
-  $('gateContinue').onclick = () => { setPro(true); $('proGate').hidden = true; resume(); };
+  $('proCta').onclick = async () => {
+    sound.ui();
+    if (await enablePro()) resumeAfterPro();
+  };
+  $('proToggle').onchange = (e) => setPro(e.target.checked, 'dev');
+  $('proToggle2').onchange = (e) => setPro(e.target.checked, 'dev');
+  $('gateContinue').onclick = async () => {
+    sound.ui();
+    if (await enablePro()) { $('proGate').hidden = true; resume(); }
+  };
   $('gateHome').onclick = () => { $('proGate').hidden = true; home(); };
 
   $('bgmOn').onchange = (e) => { settings.bgm = e.target.checked; sound.setBgmEnabled(settings.bgm); if (settings.bgm) sound.startBgm(game.bossIndex); else sound.stopBgm(); saveSettings(); updateAudioNote(); };
   $('bgmVol').oninput = (e) => { settings.bgmVol = e.target.value / 100; sound.setBgmVolume(settings.bgmVol); saveSettings(); };
-  $('seOn').onchange = (e) => { settings.se = e.target.checked; sound.setSeEnabled(settings.se); $('sound').innerHTML = settings.se ? '♪<b>ON</b>' : '♪<b>OFF</b>'; saveSettings(); updateAudioNote(); };
+  $('seOn').onchange = (e) => { settings.se = e.target.checked; sound.setSeEnabled(settings.se); refreshSoundButton(); saveSettings(); updateAudioNote(); };
   $('seVol').oninput = (e) => { settings.seVol = e.target.value / 100; sound.setSeVolume(settings.seVol); saveSettings(); };
   $('vibOn').onchange = (e) => { settings.vibrate = e.target.checked; MonbloSound.Haptics.enabled = settings.vibrate; saveSettings(); updateAudioNote(); };
   $('fxMode').onchange = (e) => { settings.effects = e.target.value === 'full'; fx.setEffects(settings.effects); saveSettings(); };
@@ -569,7 +747,7 @@
   $('sound').onclick = () => {
     settings.muted = !settings.muted;
     sound.setMuted(settings.muted); saveSettings();
-    $('sound').innerHTML = settings.muted ? '♪<b>OFF</b>' : '♪<b>ON</b>';
+    refreshSoundButton();
     if (!settings.muted) { sound.unlock(); sound.ui(); }
     updateAudioNote();
   };
@@ -579,20 +757,26 @@
   window.addEventListener('resize', () => { fx.resize(); layoutBoard(); });
   window.addEventListener('orientationchange', () => setTimeout(() => { fx.resize(); layoutBoard(); }, 120));
   if (window.ResizeObserver) new ResizeObserver(() => layoutBoard()).observe(document.querySelector('.boardwrap'));
-  window.addEventListener('hashchange', () => { if (/pro=1/.test(location.hash)) setPro(true); });
+  window.addEventListener('hashchange', () => { if (!B.available() && /pro=1/.test(location.hash)) setPro(true, 'dev'); });
   const unlock = () => { sound.unlock(); sound.startBgm(current === 'game' ? game.bossIndex : 0); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock);
 
   // ---------- boot ----------
+  if (B.available()) {
+    B.onProChange((on) => setPro(on, 'native'));
+    B.onPurchase((res) => { if (res && res.ok) setPro(true, 'native'); });
+    B.isPro().then((on) => { if (on) setPro(true, 'native'); }).catch(() => {});
+  }
   applySettings();
   for (const b of BOSSES) { const im = new Image(); im.src = artSrc(b); }
-  showBoss(0, false);
+  showBoss(game.boss, false);
   show('opening');
   layoutBoard();
   renderer.draw(game, 0);
   renderNext();
   drawHero();
   updateHud(performance.now());
+  updateModeCards();
   requestAnimationFrame(loop);
 })();

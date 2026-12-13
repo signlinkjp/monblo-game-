@@ -309,6 +309,31 @@ body{
 @keyframes hurtFade{to{opacity:0}}
 #app.fx-lite .warn{background:rgba(3,10,20,.85)}
 
+/* ================= No.001-C : icon / extra modes ================= */
+.openIcon{
+  width:96px;height:96px;border-radius:22px;display:block;
+  box-shadow:0 12px 34px rgba(40,160,255,.38),0 0 0 1px rgba(120,210,255,.32);
+}
+.homeBrand{display:flex;align-items:center;gap:8px;min-width:0}
+.homeIcon{
+  width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+  box-shadow:0 0 0 1px rgba(120,210,255,.35),0 3px 9px rgba(0,0,0,.5);
+}
+.modeCard .modeName{font-size:calc(12px*var(--fs));line-height:1.15;white-space:nowrap}
+.modeCard .modeDesc{font-size:calc(8px*var(--fs));font-weight:600;color:#7fa8c2;line-height:1.2;text-align:center}
+.modeCard .modeBest{font-size:calc(8px*var(--fs));letter-spacing:.03em;color:#ffd479;font-variant-numeric:tabular-nums;white-space:nowrap;min-height:1.2em}
+.modeCard.unlocked{
+  border-style:solid;border-color:rgba(255,215,130,.5);color:#ffe9b8;
+  background:linear-gradient(180deg,rgba(74,52,16,.62),rgba(9,20,32,.8));
+}
+.modeCard.unlocked .lock{background:linear-gradient(180deg,#bdf4ff,#4fd8ff);color:#04121c}
+.modeCard.unlocked:active{filter:brightness(1.18)}
+.stage.low{color:#ff8f8f;font-weight:800;animation:blink .8s steps(2) infinite}
+#overlay p.bestLine{color:#ffd479;font-weight:800;font-size:calc(11px*var(--fs));letter-spacing:.02em}
+.pendingNote{color:#ffe9b8}
+.previewNote{color:#8fb4cc}
+.devRow[hidden]{display:none}
+
 /* short screens */
 @media (max-height:640px){
   .brand h1{font-size:calc(21px*var(--fs))}
@@ -319,6 +344,8 @@ body{
   .hint small{display:none}
   .stats strong{font-size:calc(14px*var(--fs))}
   .openLogo{font-size:clamp(34px,12vw,54px)}
+  .openIcon{width:72px;height:72px;border-radius:17px}
+  .modeDesc{display:none}
   .home{gap:7px}
   .homeBtn{padding:10px 8px}
 }

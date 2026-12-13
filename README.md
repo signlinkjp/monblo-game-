@@ -1,11 +1,11 @@
-# MONBLO!!（モンブロ）— No.001-B / Tセット統合版
+# MONBLO!!（モンブロ）— No.001-C / 追加モード・アイコン・アプリ化準備
 
 逆重力武器ブロックバトル。9列×16行の盤面を下から上へ積み、横一列を完成させると
 武器が鍛造され、ボスへ飛んで攻撃する Web ゲーム（単体HTML・外部通信なし）。
 
-- 基点: No.001-A `ccbe5357e2b93d79d0e6089e078250f0ac0c777c`
-- 本版: No.001-B（武器・モンスター・戦闘演出）+ トモアキさん指定「Tセット」
-- ビルド: `dist/MONBLO.html`（画像・JS・CSS 内蔵の単体版）
+- 基点: No.001-B `76370aa7337e5fcae7686f38668611d83aeca25e`（`feat/monblo-no001b`）
+- 本版: No.001-C（エンドレス／タイムアタック本実装、トモアキさん作成アイコン組込、ストア連携準備）
+- ビルド: `dist/MONBLO.html`（画像・アイコン・JS・CSS 内蔵の単体版）/ `dist/index.html`（WebView 用の入口）
 
 ## 起動
 
@@ -15,21 +15,22 @@ dist/MONBLO.html
 
 # ソース版
 python3 -m http.server 8000      # http://localhost:8000/
-node build.js                    # dist/MONBLO.html を再生成
-npm test                         # 36テスト（A回帰18 + B/T 18）
-python3 tests/browser_b.py out/  # Playwright 検証（要 Chromium）
-python3 tests/verify_orientation.py  # ボスの天地・弓の向きの回帰チェック
+node build.js                    # dist/MONBLO.html + dist/index.html を再生成
+npm test                         # 69テスト（A回帰18 + B/T 18 + C 33）
+python3 tests/browser_b.py downloads/monblo-no001c-preview/   # Playwright 検証（99項目・要 Chromium）
+python3 tests/verify_orientation.py  # ボスの天地・弓の向きの回帰
 python3 tests/boss_states.py     # 3ボス×全ポーズと武器7種の画像ダンプ
+python3 tools/make_icons.py      # assets/icon/ を再生成（元画像 source.jpg）
 ```
 Node.js 18 以上。npm install 不要（依存なし）。
 
 ## 画面と導線（Tセット）
 
-1. **オープニング** — ロゴ＋タップでスタート
-2. **ホーム** — ゲームスタート／遊び方／設定／プロモード／シェア、追加モード枠（PRO限定）
+1. **オープニング** — アイコン＋ロゴ、タップでスタート
+2. **ホーム** — ゲームスタート／遊び方／設定／プロモード／シェア、追加モード2種（ベスト表示）
 3. **ゲーム** — 左上 ⌂ ホーム、⚙ 設定、Ⅱ 一時停止、♪ 音
 4. **各サブ画面**（遊び方・設定・プライバシー・プロ案内）— すべて「戻る」「ホーム」ボタン付き
-5. **プロゲート** — 大ボス直前で Pro 案内（続ける／ホームへ戻る）
+5. **プロゲート** — 大ボス直前（ストーリー）／追加モード選択時に Pro 案内
 6. プライバシーポリシー・問い合わせ先は **t.maks.ts@gmail.com** に統一
 
 ## 操作
@@ -56,7 +57,7 @@ Node.js 18 以上。npm install 不要（依存なし）。
 - 分割ダメージは整数で合計一致。表示が複数でもHPは1回だけ減算。
 - 槌・盾のバフはボス交代・再開でクリア。ジャスト防御は12反撃のみ。
 
-## 3ボスとプロモード
+## 3ボスとストーリーモード
 
 | ボス | 無料/Pro | HP | 周期 | 攻撃 |
 |---|---|---|---|---|
@@ -65,15 +66,52 @@ Node.js 18 以上。npm install 不要（依存なし）。
 | 紅蓮竜王（大） | **Pro** | 360 | 7.0s | 23 |
 
 - 通常は小ボス・中ボスまでプレイ可。中ボス撃破後、**プロゲート**が出て大ボスはPro解放時に続行。
-- 追加モード枠（エンドレス／タイムアタック）はホームに案内カード（Pro限定表示、実装は次工程）。
-- **検証用フラグ**: 設定の「検証用：プロ状態を切り替える」、`#pro=1`、`window.MONBLO.setPro(true)`、localStorage で切替可。テストはこのフラグで大ボス戦まで実行。
+- 3ボス討伐で勝利（全ボス討伐！）。
+
+## 追加モード（No.001-C 本実装・Pro限定）
+
+| モード | ルール | 終了 | 記録 |
+|---|---|---|---|
+| **エンドレス** | 倒すたびに次のボスが強化されてループ。W1 氷牙獣 → W2 溶岩巨人 → W3 紅蓮竜王 → W4 氷牙獣… | HP0／出現不能 | スコア・撃破数・到達ウェーブ・ベスト |
+| **タイムアタック** | 120秒カウントダウン。ボスは3体ループ、HPは通常の70% | タイマー0／HP0 | スコア・撃破数・ベスト |
+
+- エンドレス強化: HP `+15%/wave`、攻撃力 `+6%/wave`（上限40）、間隔 `−320ms/wave`（下限4200ms）、
+  撃破ごとにHP +15回復、撃破ボーナス `250 + 50×(wave−1)`。
+- タイムアタック: 撃破ごとにHP +10、撃破ボーナス 300。残り15秒以下でタイマーが赤点滅。
+- 未解放でモードカードを押すと Pro シートが開き、選択中のモードを表示。Pro 有効化後はそのまま開始。
+- ベストはホームのモードカードとリザルトに表示し、`localStorage['monblo.no001c.records']` に保存。
+- 詳細仕様: `spec/04-modes.md`
+
+### Pro の有効化とストア連携
+
+- ブラウザ版は**課金なしのプレビュー**。Pro シートのボタンは端末内フラグのみを立てる
+  （「プレビュー」と明記、実課金は発生しない）。
+- `#pro=1`、`window.MONBLO.setPro(true)`、設定の「検証用」トグルは**プレビュー専用**。
+- ネイティブ（`window.MONBLONative`）がある場合はストアの entitled だけを正とし、
+  上記のフラグをすべて無視する。購入失敗時は Pro を有効化しない。
+- 契約・配線例（WKWebView / Android WebView / Capacitor）: `docs/native-bridge.md`
+- Capacitor 設定: `capacitor.config.json`（`webDir: dist`、`dist/index.html` が単体版へ遷移）
+
+## アイコン（トモアキさん作成）
+
+- 元画像: `assets/icon/source.jpg`（1254×1254、作成: トモアキさん）
+- 生成: `python3 tools/make_icons.py`
+  - 余白トリミング（ネオン枠が画面端まで届くため実質0〜1px）→ 1024×1024 に Lanczos 縮小＋軽い補正
+  - `icon-1024.png`（App Store 用・アルファなし・角丸なし）
+  - `icon-512/192/180/120/60.png`、`favicon-32/16.png`、`icon-512/192.webp`
+  - `AppIcon.appiconset/`（iPhone/iPad 全サイズ + `Contents.json`）
+  - `android/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/`（ic_launcher / ic_launcher_round / adaptive foreground）、
+    `mipmap-anydpi-v26/`、`values/colors.xml`
+  - `icon-preview.png`（1024・iOSマスク・Android丸・各サイズ・アダプティブ前景の目視確認シート）
+- ゲーム内: オープニングのアイコン、ホームのブランドマーク、favicon / apple-touch-icon（単体HTMLには data URI で内蔵）
+- 32px 以下では文字ロゴが判読しづらい（意図したデザインの限界。ストア用は 1024 を使用）。
 
 ## 設定（Tセット）
 
 - BGM（ON/OFF・音量、ボス別ループ）、効果音（ON/OFF・音量）、バイブ（ON/OFF）
 - 演出（フル／軽量＝演出オフ。軽量は攻撃判定そのままで飛翔演出を省く）
 - 言語（日本語／English）、文字サイズ（標準／大／特大）、描画品質（高＝DPR上限／低＝省電力）
-- プライバシーポリシー、Pro検証トグル、設定は localStorage に保存
+- プライバシーポリシー、Pro検証トグル（ネイティブ時は非表示）、設定は localStorage に保存
 - シェア: Web Share API → クリップボード → execCommand の順でフォールバック
 
 ## 描画・音・素材
@@ -82,58 +120,64 @@ Node.js 18 以上。npm install 不要（依存なし）。
   紋章アトラス・色覚対応パターン（実線枠／内枠／破線枠）。コンテキストロストで
   Canvas 2D に自動切替、復帰で WebGL に戻る。
 - 武器: Canvas 2D で描いたオリジナル7種（金属光沢・刃の反射・宝石・発光）。GPU テクスチャとして飛翔。
-- ボス: 選択済み2D素材＋GPUメッシュ変形（呼吸・咆哮・突進・被弾リップル・怯み・撃破溶解）と
-  輝度疑似法線・リムライト・発光・ヒットフラッシュ。**骨格付き3D/GLBは未統合**（下記）。
-  テクスチャは Y 反転せずに読み込み、メッシュの `v=0` を画像上端に合わせる（頭が上）。
-- 武器5 翡翠魔弓: 弓を縦に構えたスプライト（弦は上端の弦、矢は上向き）で、発射は上部のボスへ向かう。
+- ボス: 選択済み2D素材＋GPUメッシュ変形（呼吸・咆哮・突進・被弾リップル・怯み・撃破溶解）。
+  **骨格付き3D/GLBは未統合**（No.001-B の調査どおり）。
 - 音: Web Audio 合成のみ（外部音源なし）。コンプレッサでクリッピング対策、同時発音12、初回タップ解禁。
-- 画像: 3ボスは提供コンセプト画像から切り出し・2倍Lanczos拡張。アリーナ背景は本作業で生成した
-  オリジナル画像（キャラクター・文字・ロゴなし）。武器・紋章・エフェクトはすべて自前描画。
+- No.001-C の軽量化: 未使用の `ice.webp` / `lava.webp` / `dragon.webp`（計243KB）を削除、
+  背景を 1600→1024px（177→63KB）、ボス3枚を 1024px・q88 へ最適化（995→609KB）。
+  単体HTMLは 1.47MB → **1.07MB**。
 
-### 3D/GLB の調査結果（未統合の理由）
+### 3D/GLB の調査結果（未統合の理由・No.001-B から継続）
 
 `Ashwing_Drake_Lite_v1.0.0.glb` を実測: 11,407,532 B / 11,992 三角形 / 61 ジョイント /
-5 クリップ（idle, roar ほか）/ 2K テクスチャ3枚。ライセンスは商用利用可・改変可だが
+5 クリップ / 2K テクスチャ3枚。ライセンスは商用利用可・改変可だが
 「アセット単体での再配布・再アップロード不可（完成品への同梱は可）」。
-本作の赤竜デザインと異なる上、単体HTMLの容量（+15MB）とソース引継ぎZIPでの再配布条件から
-**本体未採用**。したがってボスは「2D高精細＋GPUシェーダー／メッシュ変形演出」であり、
-3D骨格モデルではない（偽の3D完了報告はしない）。
+本作の赤竜デザインと異なる上、単体HTMLの容量とソース引継ぎZIPでの再配布条件から
+**本体未採用**。ボスは「2D高精細＋GPUシェーダー／メッシュ変形演出」であり、3D骨格モデルではない。
 
-## テストと実測（2026-12-13）
+## セキュリティ / プライバシー
 
-- `npm test`: **36/36 PASS**（A回帰18項目 + B/T 18項目）— `reports/engine-test.txt`
-- `tests/browser_b.py`: **59/59 PASS** — `reports/browser-report.json` / 画面 `docs/screenshots/`
-  - 320×568 / 390×844 / 430×932 の縦画面で全要素が収まること
-  - WebGL実描画（readPixels）、コンテキストロスト→2D→復帰
-  - 左右同時タッチ、長押し連続移動、180ms防御、520msジャスト、画面外指離し、バックグラウンド復帰
-  - 7武器の鍛造→飛翔→着弾、4ライン必殺、3ボスの状態演出
-  - Proゲート（無料→大ボス不可 / Pro→続行・大ボス戦可）
-  - 設定（BGM/SE/バイブ/演出/言語/文字サイズ/品質/Pro検証）、シェア（Share/clipboard）、永続化
-  - プライバシー画面の問い合わせ先
-- 性能実測（390×844、Chromium Headless 159 / **SwiftShader ソフトウェア描画**、15秒）:
-  高品質 DPR1.6 **平均 45〜56fps / p95 33ms**、低品質 DPR1.0 **約60fps / p95 16.7ms**、
-  ピーク粒子 214、JSヒープ約10MB。**物理端末・実GPUは未計測**（60fps目標は実機で要確認）。
+- 外部通信ゼロ: `fetch` / `XMLHttpRequest` / `WebSocket` / `sendBeacon` なし。CSP は
+  `default-src 'none'; connect-src 'none'`（画像は data: / 同梱のみ）。
+- 動的コード実行なし（`eval` / `new Function` / `document.write` なし）。`innerHTML` は
+  静的文言と i18n 辞書のみ。動的な値は `textContent` / `replaceChildren`。
+- 保存は `monblo.no001c.settings` と `monblo.no001c.records` の2キーのみ（氏名・位置・連絡先なし）。
+- 問い合わせ先は `t.maks.ts@gmail.com` に統一（`tests/i18n.test.js` が他のメールアドレス混入を検出）。
+- これらは `tests/security.test.js` がソースと `dist` を走査して検証。
+
+## テストと実測（2026-12-14）
+
+- `npm test`: **69/69 PASS**（A回帰18 + B/T 18 + C 33: モード14・i18n5・bridge7・security7）
+- `tests/browser_b.py`: **99/99 PASS**（320×568 / 390×844 / 430×932、日英・特大含む）
+  - 既存59項目（画面・入力・WebGL・Proゲート・設定・シェア・永続化・性能）
+  - 追加: モードカード、Proシート、エンドレス開始〜WAVE2、撃破ボーナス、リザルト、ベスト保存/再読込、
+    タイムアタック120秒・残り15秒警告・タイムアップ、ベスト保存、アイコン内蔵、
+    英語＋特大のホーム/ゲーム/タイムアタック見出し、ネイティブ購入フロー（`MONBLONative` 注入）
+- 性能（390×844、Chromium Headless 159 / SwiftShader ソフトウェア描画、10秒×2、単独実行）:
+  高品質 DPR1.6 **40.6〜42.6fps / p95 33.4ms**（No.001-B 同時条件 42.5〜44.8fps、差は約5%＝有意差なし）。
+  全99項目を続けて実行した直後は 20.9fps まで落ちる（試験環境の負荷）。**物理端末・実GPUは未計測**。
 
 ## 既知の制限
 
 - ボスは 2D 素材＋シェーダー変形（3D骨格GLB・物理アニメは未実装）
 - iOS/Android 実機の音・振動（iOS は Vibration API 非対応）、実GPUの60fps は未検証
-- 追加モード（エンドレス／タイムアタック）は案内・Pro枠のみで、ゲーム内容は次工程
-- 課金・ストア登録・TestFlight は未実施（Pro は端末内フラグのプレビュー）
+- 課金は契約とフォールバックのみ。ストア登録・実購入・TestFlight は未実施
+- ネイティブの Bundle ID / 製品 ID は仮値（`docs/native-bridge.md` §1）
 - MONBLO の商標調査は未完了。公開前に知財確認
+- 32px 以下のアイコンでは文字ロゴが読めない
 - SwiftShader での画面・数値であり、実機の見え方・速度とは異なる
 
 ## Git / 引き継ぎ
 
-- ブランチ: `feat/monblo-no001b`
-- 完全ソース: `downloads/MONBLO-No001B-complete-handoff.zip`（7.55MB／18MB以下、`dist/` と bundle 同梱）
-- Git bundle: `monblo-no001b.bundle`（3.84MB）（`git clone monblo-no001b.bundle monblo && git switch feat/monblo-no001b`）
-- GitHub リモートへの push は行っていない（指定リポジトリのみ同期）
+- ブランチ: `feat/monblo-no001c`
+- 完全ソース: `downloads/MONBLO-No001C-complete-handoff.zip`（18MB以下、`dist/` と bundle 同梱）
+- Git bundle: `monblo-no001c.bundle`（`git clone monblo-no001c.bundle monblo && git switch feat/monblo-no001c`）
+- GitHub リモートへの push は行っていない
 
 ## 次工程
 
 1. 物理端末（iPhone/Android）での WebGL・音・振動・60fps 実測
-2. 追加モード（エンドレス／タイムアタック）のルール設計と実装
-3. Pro の課金導線（ストア）と、無料→Pro の転換設計
+2. 追加モードのプレイテストとバランス調整（エンドレス強化率・タイムアタックのHP70%）
+3. ストア登録（Bundle ID・製品ID確定）とネイティブラッパー実装、レシート検証
 4. 背景・ボスの 3D 化可否判断（ライセンスと容量の再評価）
-5. プレイテストでの武器数値・ボスHP調整（変更理由と比較を記録）
+5. 武器数値・ボスHPのプレイテスト調整（変更理由と比較を記録）

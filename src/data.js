@@ -78,6 +78,76 @@
     }
   ];
 
+  // No.001-C game modes. Story is the No.001-B three-boss run. Endless loops the
+  // three bosses and strengthens the next one after every kill. Time attack runs
+  // a 120 s countdown and counts how many bosses you fell. Both are Pro content.
+  const MODES = {
+    story: { id: 'story', pro: false, healPerWave: 20, killBonus: 0 },
+    endless: {
+      id: 'endless', pro: true, healPerWave: 15, killBonusBase: 250, killBonusPerWave: 50,
+      hpGrowth: 0.15, damageGrowth: 0.06, damageMax: 40, intervalShrink: 320, intervalMin: 4200, hpMul: 1
+    },
+    timeattack: {
+      id: 'timeattack', pro: true, healPerWave: 10, killBonus: 300,
+      timeLimitMs: 120000, hpMul: 0.7
+    }
+  };
+
+  const isMode = (m) => Object.prototype.hasOwnProperty.call(MODES, m);
+  const modeNeedsPro = (m) => !!(MODES[m] && MODES[m].pro);
+  const canStartMode = (m, pro) => isMode(m) && (pro || !modeNeedsPro(m));
+
+  // Boss for a wave: the three bosses repeat in order (ice -> lava -> dragon).
+  // Endless scales HP / damage / attack interval with the wave; time attack
+  // shortens HP so more bosses can be felled inside the countdown.
+  function bossForWave(mode, wave, index) {
+    const base = BOSSES[((index % BOSSES.length) + BOSSES.length) % BOSSES.length];
+    const w = Math.max(1, Math.floor(wave) || 1);
+    if (mode === 'endless') {
+      const steps = w - 1;
+      const cfg = MODES.endless;
+      return {
+        ...base,
+        hp: Math.round(base.hp * (1 + cfg.hpGrowth * steps)),
+        damage: Math.min(cfg.damageMax, Math.round(base.damage * (1 + cfg.damageGrowth * steps))),
+        interval: Math.max(cfg.intervalMin, base.interval - cfg.intervalShrink * steps)
+      };
+    }
+    if (mode === 'timeattack') {
+      const hp = Math.max(1, Math.round(base.hp * MODES.timeattack.hpMul));
+      return { ...base, hp };
+    }
+    return base;
+  }
+
+  // Kill bonus added to the score when a boss falls (0 for the story run).
+  function killBonus(mode, wave) {
+    const cfg = MODES[mode];
+    if (!cfg) return 0;
+    if (mode === 'endless') return cfg.killBonusBase + cfg.killBonusPerWave * Math.max(0, Math.floor(wave) - 1);
+    return cfg.killBonus || 0;
+  }
+
+  // High-score record: keep the best of each field, so a lower score with a
+  // longer run still updates the wave / kill fields independently.
+  const EMPTY_RECORD = { score: 0, kills: 0, wave: 0, lines: 0 };
+  function mergeRecord(prev, run) {
+    const base = prev && typeof prev === 'object' ? prev : {};
+    const out = {
+      score: Math.max(0, Number(base.score) || 0),
+      kills: Math.max(0, Number(base.kills) || 0),
+      wave: Math.max(0, Number(base.wave) || 0),
+      lines: Math.max(0, Number(base.lines) || 0)
+    };
+    const r = run || {};
+    let improved = false;
+    for (const k of ['score', 'kills', 'wave', 'lines']) {
+      const v = Math.max(0, Number(r[k]) || 0);
+      if (v > out[k]) { out[k] = v; improved = true; }
+    }
+    return { record: out, improved };
+  }
+
   const DAMAGE = [0, 18, 48, 95, 170];
   const EXTRA_ROW = 70;
   const COMBO_STEP = 0.2;
@@ -141,10 +211,11 @@
   }
 
   const api = {
-    WEAPONS, BOSSES, DAMAGE, EXTRA_ROW, COMBO_STEP, COMBO_MAX,
+    WEAPONS, BOSSES, MODES, DAMAGE, EXTRA_ROW, COMBO_STEP, COMBO_MAX,
     PERFECT_GUARD_MS, GUARD_HOLD_MS, PERFECT_COUNTER, HAMMER_BOOST, SHIELD_REDUCE,
-    SHIELD_GUARD_DAMAGE,
-    normalize, rotate, cellsOf, baseDamage, splitDamage, dominantWeapon, weaponHits, computeAttack
+    SHIELD_GUARD_DAMAGE, EMPTY_RECORD,
+    normalize, rotate, cellsOf, baseDamage, splitDamage, dominantWeapon, weaponHits, computeAttack,
+    isMode, modeNeedsPro, canStartMode, bossForWave, killBonus, mergeRecord
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MonbloData = api;

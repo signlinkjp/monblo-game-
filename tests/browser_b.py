@@ -23,6 +23,18 @@ def check(name, ok, detail=''):
     print(('PASS ' if ok else 'FAIL ') + name + ((' — ' + str(detail)) if detail else ''))
 
 
+def shot(page, path, tries=3):
+    """Screenshot with retries: SwiftShader occasionally refuses a capture under load."""
+    for i in range(tries):
+        try:
+            page.screenshot(path=str(path))
+            return True
+        except Exception as e:
+            print('screenshot retry', path, str(e).splitlines()[0])
+            page.wait_for_timeout(400)
+    return False
+
+
 def boot(browser, w, h):
     page = browser.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2,
                             has_touch=True, is_mobile=True)
@@ -103,7 +115,7 @@ def main():
         for (w, h) in SIZES:
             page, errors = boot(browser, w, h)
             check(f'{w}x{h}: opening screen visible', page.evaluate("() => !document.getElementById('opening').hidden"))
-            page.screenshot(path=str(OUT / f'01-opening-{w}x{h}.png'))
+            shot(page, OUT / f'01-opening-{w}x{h}.png')
             to_home(page)
             home_ok = page.evaluate("""() => {
               const q = (s) => document.querySelector(s).getBoundingClientRect();
@@ -112,7 +124,20 @@ def main():
                       start: !!document.getElementById('homeStart')};
             }""")
             check(f'{w}x{h}: home fits the viewport', home_ok['screen'] == 'home' and home_ok['footBottom'] <= home_ok['innerH'] + 1, home_ok)
-            page.screenshot(path=str(OUT / f'02-home-{w}x{h}.png'))
+            modes_fit = page.evaluate("""() => {
+              const cards = [...document.querySelectorAll('.modeCard')];
+              const rects = cards.map(c => { const r = c.getBoundingClientRect();
+                return {name: c.querySelector('.modeName').textContent, right: r.right, bottom: r.bottom,
+                        best: c.querySelector('.modeBest').textContent} });
+              return {rects, innerW: innerWidth, innerH: innerHeight, scrollW: document.documentElement.scrollWidth,
+                      names: cards.map(c => c.querySelector('.modeName').textContent)};
+            }""")
+            check(f'{w}x{h}: both mode cards fit', len(modes_fit['rects']) == 2
+                  and all(r['right'] <= modes_fit['innerW'] + 1 and r['bottom'] <= modes_fit['innerH'] + 1 for r in modes_fit['rects'])
+                  and modes_fit['scrollW'] <= modes_fit['innerW'] + 1, modes_fit)
+            check(f'{w}x{h}: mode cards show name + best line',
+                  modes_fit['names'] == ['エンドレス', 'タイムアタック'] and all('ベスト' in r['best'] for r in modes_fit['rects']), modes_fit)
+            shot(page, OUT / f'02-home-{w}x{h}.png')
             start_game(page)
             info = page.evaluate("""() => {
               const q = (s) => document.querySelector(s).getBoundingClientRect();
@@ -131,7 +156,7 @@ def main():
             check(f'{w}x{h}: WebGL board + boss', 'WebGL' in info['renderer'] and 'WebGL' in info['bossMode'],
                   f"{info['renderer']} / {info['bossMode']}")
             check(f'{w}x{h}: no JS errors', not errors, errors[:3])
-            page.screenshot(path=str(OUT / f'03-game-{w}x{h}.png'))
+            shot(page, OUT / f'03-game-{w}x{h}.png')
             pages[(w, h)] = page
 
         for size in [(320, 568), (430, 932)]:
@@ -243,7 +268,7 @@ def main():
             for ms, tag in ((120, '1-shards'), (330, '2-forge'), (600, '3-launch'), (830, '4-impact')):
                 page.evaluate(f'() => MONBLO.fx.freezeForge({ms})')
                 page.wait_for_timeout(110)
-                page.screenshot(path=str(OUT / f'10-weapon-{wid}-{tag}.png'))
+                shot(page, OUT / f'10-weapon-{wid}-{tag}.png')
             check(f'forge {wid} {names[wid]}', res and res['w'] == wid, res)
             page.evaluate('() => MONBLO.fx.releaseFreeze()')
 
@@ -254,18 +279,18 @@ def main():
         page.wait_for_timeout(120)
         page.evaluate('() => MONBLO.fx.freezeForge(900)')
         page.wait_for_timeout(150)
-        page.screenshot(path=str(OUT / '11-special-4lines.png'))
+        shot(page, OUT / '11-special-4lines.png')
         check('4 lines = special 170 damage', res['special'] and res['d'] == 170, res)
         page.evaluate('() => MONBLO.fx.releaseFreeze()')
 
         # ---------- boss states ----------
         page.wait_for_timeout(400)
         page.evaluate("() => MONBLO.boss.setState('roar')"); page.wait_for_timeout(250)
-        page.screenshot(path=str(OUT / '12-boss-roar.png'))
+        shot(page, OUT / '12-boss-roar.png')
         page.evaluate("() => MONBLO.boss.setState('attack')"); page.wait_for_timeout(160)
-        page.screenshot(path=str(OUT / '13-boss-attack.png'))
+        shot(page, OUT / '13-boss-attack.png')
         page.evaluate("() => MONBLO.boss.setState('defeat')"); page.wait_for_timeout(420)
-        page.screenshot(path=str(OUT / '14-boss-defeat.png'))
+        shot(page, OUT / '14-boss-defeat.png')
         check('boss runs GPU shader mesh mode', 'WebGL' in page.evaluate('() => MONBLO.boss.mode'), page.evaluate('() => MONBLO.boss.mode'))
 
         # ---------- Pro gate before the great boss ----------
@@ -278,13 +303,13 @@ def main():
                                       boss: game.bossIndex, pro: MONBLO.pro,
                                       bossName: document.getElementById('bossName').textContent})""")
         check('great boss is gated for free players', gate['gate'] and gate['boss'] == 2 and not gate['pro'], gate)
-        page.screenshot(path=str(OUT / '15-pro-gate.png'))
+        shot(page, OUT / '15-pro-gate.png')
         page.locator('#gateContinue').tap()
         page.wait_for_timeout(600)
         after = page.evaluate("""() => ({gate: !document.getElementById('proGate').hidden, pro: MONBLO.pro,
             boss: game.bossIndex, name: document.getElementById('bossName').textContent})""")
         check('Pro unlock continues into the great boss', (not after['gate']) and after['pro'] and after['boss'] == 2, after)
-        page.screenshot(path=str(OUT / '16-great-boss.png'))
+        shot(page, OUT / '16-great-boss.png')
         # great boss actually takes damage and can be fought
         page.evaluate("() => { game.bossHP = 360; }")
         big = clearing_attack(page, weapon=3, lines=2)
@@ -295,7 +320,7 @@ def main():
         page.evaluate("() => MONBLO.ui.home()")
         page.wait_for_timeout(250)
         page.locator('#homeSettings2').tap(); page.wait_for_timeout(300)
-        page.screenshot(path=str(OUT / '17-settings.png'))
+        shot(page, OUT / '17-settings.png')
         check('settings sheet opens with back + home', page.evaluate("""() => !document.getElementById('settings').hidden
               && !!document.querySelector('#settings [data-back]') && !!document.querySelector('#settings [data-home]')"""))
         page.locator('#langSeg [data-lang=en]').tap(); page.wait_for_timeout(300)
@@ -303,12 +328,12 @@ def main():
              start: document.getElementById('homeStart').textContent, lang: document.documentElement.lang,
              bullet: document.querySelector('#settings [data-i18n="settings.bgm"]').textContent})""")
         check('language switches to English', en['title'] == 'SETTINGS' and en['lang'] == 'en', en)
-        page.screenshot(path=str(OUT / '18-settings-en.png'))
+        shot(page, OUT / '18-settings-en.png')
         page.locator('#langSeg [data-lang=ja]').tap(); page.wait_for_timeout(250)
         page.locator('#fontSeg [data-font=xl]').tap(); page.wait_for_timeout(300)
         xl = page.evaluate("() => ({cls: document.getElementById('app').className, fs: getComputedStyle(document.getElementById('app')).getPropertyValue('--fs')})")
         check('text size XL applies', 'fs-xl' in xl['cls'], xl)
-        page.screenshot(path=str(OUT / '19-settings-xl.png'))
+        shot(page, OUT / '19-settings-xl.png')
         page.locator('#fontSeg [data-font=s]').tap(); page.wait_for_timeout(200)
         # audio toggles
         page.evaluate("() => { MONBLO.sound.unlock(); }")
@@ -348,7 +373,7 @@ def main():
         privacy = page.evaluate("""() => ({shown: !document.getElementById('privacy').hidden,
             text: document.getElementById('privacy').innerText, mail: document.querySelectorAll('#privacy p')[1].textContent})""")
         check('privacy sheet uses t.maks.ts@gmail.com', privacy['shown'] and 't.maks.ts@gmail.com' in privacy['text'], privacy['mail'])
-        page.screenshot(path=str(OUT / '20-privacy.png'))
+        shot(page, OUT / '20-privacy.png')
         page.locator('#privacy [data-settings]').tap(); page.wait_for_timeout(250)
         check('settings button on a sub screen opens settings', page.evaluate("() => MONBLO.screen") == 'settings')
         page.locator('#settings .back').tap(); page.wait_for_timeout(250)
@@ -375,7 +400,7 @@ def main():
         page.reload(); page.wait_for_timeout(700)
         persisted = page.evaluate("() => ({lang: document.documentElement.lang, pro: MONBLO.pro, text: document.querySelector('#opening .openTag').textContent})")
         check('settings + Pro persist after reload', persisted['lang'] == 'en' and persisted['pro'] and 'REVERSE' in persisted['text'], persisted)
-        page.screenshot(path=str(OUT / '21-opening-en-pro.png'))
+        shot(page, OUT / '21-opening-en-pro.png')
         page.evaluate("() => { MONBLO.setPro(false); }")
         page.locator('#opening').tap(); page.wait_for_timeout(250)
         page.locator('#homeSettings2').tap(); page.wait_for_timeout(200)
@@ -393,6 +418,293 @@ def main():
                   haptics: MonbloSound.Haptics.supported};
         }""")
         check('audio unlocks, caps voices, has compressor', audio['unlocked'] and audio['max'] == 12 and audio['compressor'], audio)
+
+        # ---------- No.001-C : Pro extra modes (endless / time attack) ----------
+        page.evaluate("() => { MONBLO.setPro(false); MONBLO.ui.home(); }")
+        page.wait_for_timeout(300)
+        preview = page.evaluate("""async () => ({native: MONBLO.native.available(),
+            buy: await MONBLO.native.purchasePro(), version: MONBLO.version}) """)
+        check('C: browser build has no store bridge (safe fallback)',
+              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001c', preview)
+        blocked = page.evaluate("""async () => { MONBLO.setPro(false); window.MONBLONative = {isPro: () => true};
+            const before = MONBLO.pro; MONBLO.setPro(true); const after = MONBLO.pro;
+            const nativePro = await MONBLO.native.isPro(); delete window.MONBLONative; return {before, after, nativePro}; }""")
+        check('C: a native build ignores the dev Pro unlock', blocked['before'] is False and blocked['after'] is False, blocked)
+
+        page.locator('.modeCard[data-mode=endless]').tap()
+        page.wait_for_timeout(350)
+        gate = page.evaluate("""() => ({screen: MONBLO.screen, sheet: !document.getElementById('pro').hidden,
+            pending: document.getElementById('proPending').textContent, pro: MONBLO.pro}) """)
+        check('C: locked mode opens the Pro sheet with the selection shown',
+              gate['sheet'] and not gate['pro'] and 'エンドレス' in gate['pending'], gate)
+        shot(page, OUT / '30-mode-pro-sheet.png')
+        page.locator('#proCta').tap()
+        page.wait_for_timeout(1000)
+        endless = page.evaluate("""() => ({screen: MONBLO.screen, pro: MONBLO.pro, mode: MONBLO.mode, gmode: game.mode,
+            wave: game.wave, kills: game.kills, rank: document.getElementById('rank').textContent,
+            stage: document.getElementById('stage').textContent, timeLeft: game.timeLeft,
+            hp: game.bossHP, best: document.querySelector('.modeCard[data-mode=endless] .modeBest').textContent}) """)
+        check('C: Pro unlocks and endless starts immediately',
+              endless['screen'] == 'game' and endless['pro'] and endless['gmode'] == 'endless'
+              and endless['wave'] == 1 and endless['rank'] == 'WAVE 1' and endless['stage'] == 'KILL 0'
+              and endless['timeLeft'] == 0 and endless['hp'] == 100, endless)
+        shot(page, OUT / '31-endless-start.png')
+
+        page.evaluate("() => { game.bossHP = 1; game.playerHP = 40; }")
+        clearing_attack(page, weapon=2, lines=1)
+        # the HUD follows the engine on the next frame; a SwiftShader screenshot
+        # can stall the frame loop, so wait for the HUD instead of a fixed sleep
+        page.wait_for_function("() => document.getElementById('rank').textContent === 'WAVE 2'", timeout=4000)
+        page.wait_for_timeout(120)
+        wave2 = page.evaluate("""() => ({kills: game.kills, wave: game.wave, hp: game.bossHP, boss: game.boss.name,
+            player: game.playerHP, bossIndex: game.bossIndex, rank: document.getElementById('rank').textContent,
+            stage: document.getElementById('stage').textContent, bossName: document.getElementById('bossName').textContent,
+            score: game.score}) """)
+        check('C: endless kill -> wave 2, next boss, heal +15, KILL 1',
+              wave2['kills'] == 1 and wave2['wave'] == 2 and wave2['bossIndex'] == 1
+              and wave2['hp'] == round(210 * 1.15) and wave2['player'] == 55
+              and wave2['rank'] == 'WAVE 2' and wave2['stage'] == 'KILL 1'
+              and wave2['bossName'] == '溶岩巨人' and wave2['score'] > 0, wave2)
+        page.wait_for_timeout(1300)          # let the defeat dissolve hand over to the new boss
+        shot(page, OUT / '32-endless-wave2.png')
+
+        page.evaluate("() => { game.bossHP = 1; }")
+        clearing_attack(page, weapon=3, lines=1)
+        page.wait_for_function("() => document.getElementById('rank').textContent === 'WAVE 3'", timeout=4000)
+        page.wait_for_timeout(1400)          # let the new boss art take over before the result
+        page.evaluate("() => { game.playerHP = 1; game.attackClock = 0; game.enemyAttack(); }")
+        page.wait_for_timeout(1200)
+        end = page.evaluate("""() => ({status: game.status, overlay: !document.getElementById('overlay').hidden,
+            title: document.getElementById('overlayTitle').textContent,
+            text: document.getElementById('overlayText').textContent,
+            best: document.getElementById('overlayBest').textContent,
+            bestShown: !document.getElementById('overlayBest').hidden,
+            score: game.score, kills: game.kills, wave: game.wave,
+            rec: JSON.parse(localStorage.getItem('monblo.no001c.records') || '{}')}) """)
+        end_score = f"{end['score']:,}"
+        check('C: endless result shows wave / score / kills / best',
+              end['status'] == 'lost' and end['overlay'] and 'WAVE 3' in end['title']
+              and end_score in end['text'] and '撃破 2体' in end['text']
+              and end['bestShown'] and 'ベスト' in end['best'], end)
+        check('C: endless best score is stored',
+              end['rec'].get('endless', {}).get('score', 0) == end['score']
+              and end['rec'].get('endless', {}).get('kills', 0) == 2
+              and end['rec'].get('endless', {}).get('wave', 0) == 3, end['rec'])
+        shot(page, OUT / '33-endless-result.png')
+        endless_best = end_score
+
+        page.evaluate("() => MONBLO.ui.home()")
+        page.wait_for_timeout(300)
+        best_card = page.evaluate("""() => ({best: document.querySelector('.modeCard[data-mode=endless] .modeBest').textContent,
+            lock: document.querySelector('.modeCard[data-mode=endless] .lock').textContent,
+            unlocked: document.querySelector('.modeCard[data-mode=endless]').classList.contains('unlocked')}) """)
+        check('C: home card shows the endless best and PLAY state',
+              endless_best in best_card['best'] and best_card['lock'] == 'プレイ' and best_card['unlocked'], best_card)
+        shot(page, OUT / '34-home-best.png')
+
+        page.reload()
+        page.wait_for_timeout(800)
+        page.locator('#opening').tap()
+        page.wait_for_timeout(350)
+        persisted_best = page.evaluate("""() => ({best: document.querySelector('.modeCard[data-mode=endless] .modeBest').textContent,
+            pro: MONBLO.pro, rec: JSON.parse(localStorage.getItem('monblo.no001c.records') || '{}')}) """)
+        check('C: best score + Pro survive a reload',
+              endless_best in persisted_best['best'] and persisted_best['pro']
+              and persisted_best['rec']['endless']['score'] > 0, persisted_best)
+
+        page.locator('.modeCard[data-mode=timeattack]').tap()
+        page.wait_for_timeout(700)
+        ta = page.evaluate("""() => ({mode: MONBLO.mode, gmode: game.mode, timeLeft: game.timeLeft,
+            stage: document.getElementById('stage').textContent, rank: document.getElementById('rank').textContent,
+            hp: game.bossHP}) """)
+        check('C: time attack starts with a 120 s clock',
+              ta['gmode'] == 'timeattack' and 118000 < ta['timeLeft'] <= 120000
+              and ta['stage'].startswith('⏱') and ta['stage'] in ('⏱ 2:00', '⏱ 1:59'), ta)
+        check('C: time attack shortens the boss HP (70)', ta['hp'] == 70 and ta['rank'] == 'タイムアタック', ta)
+        shot(page, OUT / '35-timeattack-start.png')
+
+        page.evaluate("() => { game.timeLeft = 11000; }")
+        page.wait_for_timeout(300)
+        low = page.evaluate("""() => ({cls: document.getElementById('stage').className,
+            text: document.getElementById('stage').textContent})""")
+        check('C: timer under 15 s is highlighted', 'low' in low['cls'] and low['text'].startswith('⏱'), low)
+        shot(page, OUT / '36-timeattack-low.png')
+
+        for _ in range(2):
+            page.evaluate("() => { game.bossHP = 1; }")
+            clearing_attack(page, weapon=3, lines=1)
+            page.wait_for_timeout(220)
+        page.wait_for_timeout(1400)          # new boss art settles before the clock runs out
+        page.evaluate("() => { game.timeLeft = 600; }")
+        page.wait_for_selector('#overlay:not([hidden])', timeout=4000)
+        page.wait_for_timeout(250)
+        up = page.evaluate("""() => ({status: game.status, overlay: !document.getElementById('overlay').hidden,
+            title: document.getElementById('overlayTitle').textContent,
+            text: document.getElementById('overlayText').textContent,
+            best: document.getElementById('overlayBest').textContent,
+            score: game.score, kills: game.kills,
+            rec: JSON.parse(localStorage.getItem('monblo.no001c.records') || '{}')}) """)
+        up_score = f"{up['score']:,}"
+        check('C: time up ends the run and shows score + best',
+              up['status'] == 'timeup' and up['overlay'] and up['title'] == 'タイムアップ！'
+              and up['kills'] == 2 and up_score in up['text'] and 'ベスト' in up['best'], up)
+        check('C: time attack best is stored',
+              up['rec'].get('timeattack', {}).get('score', 0) == up['score']
+              and up['rec'].get('timeattack', {}).get('kills', 0) == 2, up['rec'].get('timeattack'))
+        shot(page, OUT / '37-timeattack-result.png')
+
+        page.evaluate("() => { MONBLO.startMode('timeattack'); }")
+        page.wait_for_timeout(600)
+        page.evaluate("() => { game.playerHP = 1; game.attackClock = 0; game.enemyAttack(); }")
+        page.wait_for_selector('#overlay:not([hidden])', timeout=4000)
+        page.wait_for_timeout(300)
+        ta_dead = page.evaluate("""() => ({status: game.status, title: document.getElementById('overlayTitle').textContent,
+            mode: game.mode, text: document.getElementById('overlayText').textContent}) """)
+        check('C: time attack death shows the time attack result title',
+              ta_dead['status'] == 'lost' and ta_dead['title'] == 'タイムアタック リザルト'
+              and ta_dead['mode'] == 'timeattack' and 'スコア' in ta_dead['text'], ta_dead)
+        shot(page, OUT / '39-timeattack-death.png')
+
+        page.evaluate("() => MONBLO.ui.home()")
+        page.wait_for_timeout(250)
+        page.locator('#homeStart').tap()
+        page.wait_for_timeout(700)
+        home_start = page.evaluate("""() => ({mode: game.mode, screen: MONBLO.screen,
+            stage: document.getElementById('stage').textContent})""")
+        check('C: home START always opens the story mode',
+              home_start['screen'] == 'game' and home_start['mode'] == 'story'
+              and home_start['stage'] == '1 / 3', home_start)
+
+        # ---------- No.001-C : native store mode (injected bridge) ----------
+        native_page = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                                       has_touch=True, is_mobile=True)
+        native_errors = []
+        native_page.on('pageerror', lambda e: native_errors.append(str(e)))
+        native_page.add_init_script("""
+            try { localStorage.setItem('monblo.no001c.settings', JSON.stringify({pro: true})); } catch (e) {}
+            window.MONBLONative = {
+              version: 'test-native-1',
+              isPro: () => false,
+              purchasePro: async (id) => ({ok: true, pro: true, id}),
+              restorePro: async () => ({ok: false, pro: false, reason: 'none'}),
+              share: async () => true,
+              haptic: () => true
+            };
+        """)
+        native_page.goto(DIST.as_uri() + '#pro=1')
+        native_page.wait_for_timeout(700)
+        nat = native_page.evaluate("""() => ({available: MONBLO.native.available(), pro: MONBLO.pro,
+            version: MONBLO.native.version(), devHidden: document.querySelector('#settings .devRow').hidden}) """)
+        check('C: native build ignores #pro=1 and a stored preview flag',
+              nat['available'] and nat['pro'] is False and nat['devHidden'], nat)
+        native_page.locator('#opening').tap()
+        native_page.wait_for_timeout(300)
+        native_page.locator('.modeCard[data-mode=endless]').tap()
+        native_page.wait_for_timeout(300)
+        native_page.locator('#proCta').tap()
+        native_page.wait_for_timeout(1200)
+        bought = native_page.evaluate("""() => ({pro: MONBLO.pro, screen: MONBLO.screen, mode: game.mode,
+            cta: document.getElementById('proCta').textContent}) """)
+        check('C: native purchase unlocks Pro and starts the chosen mode',
+              bought['pro'] and bought['screen'] == 'game' and bought['mode'] == 'endless', bought)
+        shot(native_page, OUT / '38-native-purchase-endless.png')
+        check('C: native mode raises no JS errors', not native_errors, native_errors[:3])
+        native_page.close()
+
+        # ---------- No.001-C : icon + XL/EN layout on three viewports ----------
+        icon = page.evaluate("""() => { const img = document.querySelector('.openIcon');
+            const touch = document.querySelector('link[rel=apple-touch-icon]');
+            const fav = document.querySelector('link[rel=icon]');
+            return {open: img ? [img.naturalWidth, img.naturalHeight] : null,
+                    touch: touch ? touch.getAttribute('href').slice(0, 22) : null,
+                    fav: fav ? fav.getAttribute('href').slice(0, 22) : null,
+                    home: document.querySelector('.homeIcon').naturalWidth}; }""")
+        check('C: app icon is embedded (opening / touch / favicon)',
+              icon['open'] == [192, 192] and icon['home'] == 32
+              and icon['touch'].startswith('data:image/png') and icon['fav'].startswith('data:image/png'), icon)
+
+        for (w, h) in SIZES:
+            small, errors = boot(browser, w, h)
+            to_home(small)
+            small.evaluate("() => MONBLO.setPro(true)")
+            small.locator('#homeSettings2').tap(); small.wait_for_timeout(250)
+            small.locator('#fontSeg [data-font=xl]').tap(); small.wait_for_timeout(200)
+            small.locator('#langSeg [data-lang=en]').tap(); small.wait_for_timeout(250)
+            small.locator('#settings .back').tap(); small.wait_for_timeout(300)
+            fit = small.evaluate("""() => {
+              const foot = document.querySelector('.homeFoot').getBoundingClientRect();
+              const cards = [...document.querySelectorAll('.modeCard')].map(c => c.getBoundingClientRect());
+              return {foot: foot.bottom, innerH: innerHeight, innerW: innerWidth,
+                scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight,
+                cards: cards.map(r => [Math.round(r.left), Math.round(r.right), Math.round(r.bottom)]),
+                lang: document.documentElement.lang, pro: MONBLO.pro,
+                desc: getComputedStyle(document.querySelector('.modeDesc')).display,
+                best: document.querySelector('.modeBest').textContent};
+            }""")
+            check(f'C: {w}x{h} English + XL home fits with mode cards',
+                  fit['lang'] == 'en' and fit['pro'] is True and fit['foot'] <= fit['innerH'] + 1
+                  and fit['scrollW'] <= fit['innerW'] + 1 and fit['scrollH'] <= fit['innerH'] + 1
+                  and all(r[1] <= fit['innerW'] + 1 and r[2] <= fit['innerH'] + 1 for r in fit['cards'])
+                  and 'BEST' in fit['best'], fit)
+            check(f'C: {w}x{h} has no JS errors after mode work', not errors, errors[:3])
+            shot(small, OUT / f'40-home-en-xl-{w}x{h}.png')
+            small.evaluate("() => MONBLO.ui.startMode('endless')")
+            small.wait_for_timeout(600)
+            gfit = small.evaluate("""() => {
+              const foot = document.querySelector('footer').getBoundingClientRect();
+              const shield = document.getElementById('shield').getBoundingClientRect();
+              const board = document.getElementById('board').getBoundingClientRect();
+              return {mode: game.mode, rank: document.getElementById('rank').textContent,
+                stage: document.getElementById('stage').textContent, foot: foot.bottom,
+                shield: shield.bottom, board: board.bottom, innerH: innerHeight,
+                scrollW: document.documentElement.scrollWidth, innerW: innerWidth,
+                scrollH: document.documentElement.scrollHeight};
+            }""")
+            check(f'C: {w}x{h} English + XL endless game fits',
+                  gfit['mode'] == 'endless' and gfit['rank'] == 'WAVE 1'
+                  and max(gfit['foot'], gfit['shield'], gfit['board']) <= gfit['innerH'] + 1
+                  and gfit['scrollW'] <= gfit['innerW'] + 1 and gfit['scrollH'] <= gfit['innerH'] + 1, gfit)
+            shot(small, OUT / f'41-endless-en-xl-{w}x{h}.png')
+            small.evaluate("() => { MONBLO.ui.startMode('timeattack'); }")
+            small.wait_for_timeout(600)
+            tfit = small.evaluate("""() => {
+              const line = document.querySelector('.bossLine');
+              const rank = document.getElementById('rank').getBoundingClientRect();
+              const state = document.getElementById('bossState').getBoundingClientRect();
+              const name = document.getElementById('bossName').getBoundingClientRect();
+              return {mode: game.mode, rank: document.getElementById('rank').textContent,
+                stage: document.getElementById('stage').textContent,
+                lineW: line.scrollWidth, boxW: line.clientWidth,
+                rankRight: rank.right, nameLeft: name.left, nameRight: name.right, stateLeft: state.left,
+                innerW: innerWidth, scrollW: document.documentElement.scrollWidth};
+            }""")
+            check(f'C: {w}x{h} English + XL time attack header fits',
+                  tfit['mode'] == 'timeattack' and tfit['stage'].startswith('⏱')
+                  and tfit['lineW'] <= tfit['boxW'] + 1 and tfit['rankRight'] <= tfit['nameLeft'] + 1
+                  and tfit['nameRight'] <= tfit['stateLeft'] + 1 and tfit['scrollW'] <= tfit['innerW'] + 1, tfit)
+            shot(small, OUT / f'42-timeattack-en-xl-{w}x{h}.png')
+            small.evaluate("() => { game.timeLeft = 120000; }")
+            small.close()
+
+        page.evaluate("() => { MONBLO.ui.home(); MONBLO.ui.startMode('story'); }")
+        page.wait_for_timeout(500)
+
+        # ---------- No.001-C : source version (external files) under the CSP ----------
+        src_page, src_errors = boot(browser, 390, 844)
+        src_page.goto((ROOT / 'index.html').as_uri())
+        src_page.wait_for_timeout(1000)
+        src = src_page.evaluate("""() => ({screen: MONBLO.screen,
+            icon: (() => { const i = document.querySelector('.openIcon'); return [i.naturalWidth, i.naturalHeight]; })(),
+            css: getComputedStyle(document.querySelector('.openLogo')).fontSize,
+            boss: MONBLO.boss.mode, csp: document.querySelector('meta[http-equiv="Content-Security-Policy"]').content}) """)
+        check('C: source version loads its CSS / JS / icon under the CSP',
+              src['screen'] == 'opening' and src['icon'] == [192, 192]
+              and float(src['css'].replace('px', '')) > 30 and 'WebGL' in src['boss']
+              and not src_errors, [src, src_errors[:3]])
+        check('C: CSP allows local files but blocks the network',
+              "script-src 'self'" in src['csp'] and "connect-src 'none'" in src['csp']
+              and 'https:' not in src['csp'], src['csp'])
+        src_page.close()
 
         # ---------- performance (fresh page, clean state) ----------
         perf_page, perf_errors = boot(browser, 390, 844)
@@ -415,7 +727,7 @@ def main():
             ua: navigator.userAgent, gl: (() => { const c = document.createElement('canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); const e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; })()};
         }""")
         check('15s performance run completes', perf['frames'] > 100, perf)
-        perf_page.screenshot(path=str(OUT / '22-after-perf.png'))
+        shot(perf_page, OUT / '22-after-perf.png')
         perf_page.close()
 
         (OUT / 'browser-report.json').write_text(json.dumps(

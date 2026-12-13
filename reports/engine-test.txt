@@ -1,226 +1,428 @@
+
+> monblo@0.2.0 test
+> node --test tests/*.test.js
+
 TAP version 13
-# Subtest: seven unique four-cell weapons
-ok 1 - seven unique four-cell weapons
+# Subtest: C: no native object — fallback is safe
+ok 1 - C: no native object — fallback is safe
   ---
-  duration_ms: 3.344233
+  duration_ms: 1.798153
+  type: 'test'
+  ...
+# Subtest: C: product id is the documented placeholder
+ok 2 - C: product id is the documented placeholder
+  ---
+  duration_ms: 0.228321
+  type: 'test'
+  ...
+# Subtest: C: native boolean / object / promise answers are normalised
+ok 3 - C: native boolean / object / promise answers are normalised
+  ---
+  duration_ms: 0.39511
+  type: 'test'
+  ...
+# Subtest: C: purchase results are normalised, cancel vs error kept apart
+ok 4 - C: purchase results are normalised, cancel vs error kept apart
+  ---
+  duration_ms: 0.464141
+  type: 'test'
+  ...
+# Subtest: C: restore is normalised like a purchase
+ok 5 - C: restore is normalised like a purchase
+  ---
+  duration_ms: 5.382658
+  type: 'test'
+  ...
+# Subtest: C: share proxies the native call and survives failure
+ok 6 - C: share proxies the native call and survives failure
+  ---
+  duration_ms: 0.547441
+  type: 'test'
+  ...
+# Subtest: C: native -> web callbacks reach the listeners
+ok 7 - C: native -> web callbacks reach the listeners
+  ---
+  duration_ms: 0.637001
+  type: 'test'
+  ...
+# Subtest: seven unique four-cell weapons
+ok 8 - seven unique four-cell weapons
+  ---
+  duration_ms: 4.262486
   type: 'test'
   ...
 # Subtest: spawn at bottom; automatic gravity up
-ok 2 - spawn at bottom; automatic gravity up
+ok 9 - spawn at bottom; automatic gravity up
   ---
-  duration_ms: 0.55
+  duration_ms: 0.849281
   type: 'test'
   ...
 # Subtest: walls reject movement
-ok 3 - walls reject movement
+ok 10 - walls reject movement
   ---
-  duration_ms: 0.17457
+  duration_ms: 0.23361
   type: 'test'
   ...
 # Subtest: rotation preserves cells and full cycle
-ok 4 - rotation preserves cells and full cycle
+ok 11 - rotation preserves cells and full cycle
   ---
-  duration_ms: 0.837371
+  duration_ms: 1.261991
   type: 'test'
   ...
 # Subtest: launch locks at ceiling and new piece spawns
-ok 5 - launch locks at ceiling and new piece spawns
+ok 12 - launch locks at ceiling and new piece spawns
   ---
-  duration_ms: 0.863401
+  duration_ms: 1.445872
   type: 'test'
   ...
 # Subtest: ghost matches top landing
-ok 6 - ghost matches top landing
+ok 13 - ghost matches top landing
   ---
-  duration_ms: 0.23098
+  duration_ms: 0.26831
   type: 'test'
   ...
 # Subtest: line clear pulls remaining blocks upward and attacks
-ok 7 - line clear pulls remaining blocks upward and attacks
+ok 14 - line clear pulls remaining blocks upward and attacks
   ---
-  duration_ms: 0.818281
+  duration_ms: 0.739611
   type: 'test'
   ...
 # Subtest: two lines simultaneous
-ok 8 - two lines simultaneous
+ok 15 - two lines simultaneous
   ---
-  duration_ms: 0.32964
+  duration_ms: 0.338621
   type: 'test'
   ...
 # Subtest: four lines simultaneous
-ok 9 - four lines simultaneous
+ok 16 - four lines simultaneous
   ---
-  duration_ms: 0.70161
+  duration_ms: 0.569361
   type: 'test'
   ...
 # Subtest: combo grows and nonclear resets
-ok 10 - combo grows and nonclear resets
+ok 17 - combo grows and nonclear resets
   ---
-  duration_ms: 0.683041
+  duration_ms: 2.725874
   type: 'test'
   ...
 # Subtest: boss progression and victory
-ok 11 - boss progression and victory
+ok 18 - boss progression and victory
   ---
-  duration_ms: 0.26565
+  duration_ms: 0.311841
   type: 'test'
   ...
 # Subtest: unguarded attack
-ok 12 - unguarded attack
+ok 19 - unguarded attack
   ---
-  duration_ms: 1.372771
+  duration_ms: 0.24765
   type: 'test'
   ...
 # Subtest: guard reduces damage
-ok 13 - guard reduces damage
+ok 20 - guard reduces damage
   ---
-  duration_ms: 0.26063
+  duration_ms: 0.15794
   type: 'test'
   ...
 # Subtest: perfect guard counters
-ok 14 - perfect guard counters
+ok 21 - perfect guard counters
   ---
-  duration_ms: 0.17112
+  duration_ms: 0.184771
   type: 'test'
   ...
 # Subtest: zero hp loses
-ok 15 - zero hp loses
+ok 22 - zero hp loses
   ---
-  duration_ms: 0.12005
+  duration_ms: 0.09729
   type: 'test'
   ...
 # Subtest: blocked spawn loses
-ok 16 - blocked spawn loses
+ok 23 - blocked spawn loses
   ---
-  duration_ms: 0.08844
+  duration_ms: 0.10488
   type: 'test'
   ...
 # Subtest: reset after loss
-ok 17 - reset after loss
+ok 24 - reset after loss
   ---
-  duration_ms: 0.09314
+  duration_ms: 0.09887
   type: 'test'
   ...
 # Subtest: bag yields all seven per cycle
-ok 18 - bag yields all seven per cycle
+ok 25 - bag yields all seven per cycle
   ---
-  duration_ms: 0.0894
+  duration_ms: 0.09432
+  type: 'test'
+  ...
+# Subtest: C: every markup / app key exists in Japanese and English
+ok 26 - C: every markup / app key exists in Japanese and English
+  ---
+  duration_ms: 4.092476
+  type: 'test'
+  ...
+# Subtest: C: ja and en have the same key set and no empty strings
+ok 27 - C: ja and en have the same key set and no empty strings
+  ---
+  duration_ms: 0.622371
+  type: 'test'
+  ...
+# Subtest: C: mode strings exist in both languages (12 items of the T-set)
+ok 28 - C: mode strings exist in both languages (12 items of the T-set)
+  ---
+  duration_ms: 0.527611
+  type: 'test'
+  ...
+# Subtest: C: no "next build" placeholder text remains
+ok 29 - C: no "next build" placeholder text remains
+  ---
+  duration_ms: 0.677051
+  type: 'test'
+  ...
+# Subtest: C: contact address is the single t.maks.ts@gmail.com
+ok 30 - C: contact address is the single t.maks.ts@gmail.com
+  ---
+  duration_ms: 3.883906
+  type: 'test'
+  ...
+# Subtest: C: mode gate — story free, endless / time attack need Pro
+ok 31 - C: mode gate — story free, endless / time attack need Pro
+  ---
+  duration_ms: 2.707424
+  type: 'test'
+  ...
+# Subtest: C: endless boss stats ramp per wave, damage and interval capped
+ok 32 - C: endless boss stats ramp per wave, damage and interval capped
+  ---
+  duration_ms: 0.288871
+  type: 'test'
+  ...
+# Subtest: C: time attack uses shortened boss HP and leaves interval/damage alone
+ok 33 - C: time attack uses shortened boss HP and leaves interval/damage alone
+  ---
+  duration_ms: 0.17903
+  type: 'test'
+  ...
+# Subtest: C: kill bonus — story 0, endless grows with the wave, time attack flat
+ok 34 - C: kill bonus — story 0, endless grows with the wave, time attack flat
+  ---
+  duration_ms: 0.15183
+  type: 'test'
+  ...
+# Subtest: C: best-score record keeps the best of every field
+ok 35 - C: best-score record keeps the best of every field
+  ---
+  duration_ms: 0.65928
+  type: 'test'
+  ...
+# Subtest: C: endless loop — kill, wave up, boss cycles, heal, buffs cleared, bonus scored
+ok 36 - C: endless loop — kill, wave up, boss cycles, heal, buffs cleared, bonus scored
+  ---
+  duration_ms: 0.763481
+  type: 'test'
+  ...
+# Subtest: C: endless keeps looping past the third boss
+ok 37 - C: endless keeps looping past the third boss
+  ---
+  duration_ms: 0.41077
+  type: 'test'
+  ...
+# Subtest: C: endless ends only by losing — no victory after many kills
+ok 38 - C: endless ends only by losing — no victory after many kills
+  ---
+  duration_ms: 0.377521
+  type: 'test'
+  ...
+# Subtest: C: time attack counts down and ends at exactly 0
+ok 39 - C: time attack counts down and ends at exactly 0
+  ---
+  duration_ms: 0.665261
+  type: 'test'
+  ...
+# Subtest: C: time attack kill scores the flat bonus and loops bosses
+ok 40 - C: time attack kill scores the flat bonus and loops bosses
+  ---
+  duration_ms: 0.498961
+  type: 'test'
+  ...
+# Subtest: C: story mode is unchanged — no kill bonus, three stages, victory
+ok 41 - C: story mode is unchanged — no kill bonus, three stages, victory
+  ---
+  duration_ms: 0.320041
+  type: 'test'
+  ...
+# Subtest: C: reset switches mode and clears wave / kills / timer
+ok 42 - C: reset switches mode and clears wave / kills / timer
+  ---
+  duration_ms: 0.22591
+  type: 'test'
+  ...
+# Subtest: C: snapshot exposes mode, wave, kills and time left
+ok 43 - C: snapshot exposes mode, wave, kills and time left
+  ---
+  duration_ms: 0.29403
+  type: 'test'
+  ...
+# Subtest: C: clearing a line in endless still forges, attacks and scores
+ok 44 - C: clearing a line in endless still forges, attacks and scores
+  ---
+  duration_ms: 1.828753
+  type: 'test'
+  ...
+# Subtest: C: sources make no network calls
+ok 45 - C: sources make no network calls
+  ---
+  duration_ms: 1.406953
+  type: 'test'
+  ...
+# Subtest: C: no dynamic code evaluation or document.write
+ok 46 - C: no dynamic code evaluation or document.write
+  ---
+  duration_ms: 0.737111
+  type: 'test'
+  ...
+# Subtest: C: no external URL anywhere in the game
+ok 47 - C: no external URL anywhere in the game
+  ---
+  duration_ms: 0.273631
+  type: 'test'
+  ...
+# Subtest: C: innerHTML only receives static strings or dictionary text
+ok 48 - C: innerHTML only receives static strings or dictionary text
+  ---
+  duration_ms: 2.994674
+  type: 'test'
+  ...
+# Subtest: C: every localStorage key is namespaced with monblo.
+ok 49 - C: every localStorage key is namespaced with monblo.
+  ---
+  duration_ms: 0.355171
+  type: 'test'
+  ...
+# Subtest: C: the Content-Security-Policy blocks network access
+ok 50 - C: the Content-Security-Policy blocks network access
+  ---
+  duration_ms: 0.20502
+  type: 'test'
+  ...
+# Subtest: C: built single file is self-contained
+ok 51 - C: built single file is self-contained
+  ---
+  duration_ms: 17.839217
   type: 'test'
   ...
 # Subtest: B: 7 weapon definitions match spec/weapons.json
-ok 19 - B: 7 weapon definitions match spec/weapons.json
+ok 52 - B: 7 weapon definitions match spec/weapons.json
   ---
-  duration_ms: 4.382473
+  duration_ms: 3.549056
   type: 'test'
   ...
 # Subtest: B: 7 ids, 4 cells each, 4 unique rotations
-ok 20 - B: 7 ids, 4 cells each, 4 unique rotations
+ok 53 - B: 7 ids, 4 cells each, 4 unique rotations
   ---
-  duration_ms: 0.52402
+  duration_ms: 0.593001
   type: 'test'
   ...
 # Subtest: B: A base damage table 18/48/95/170 (no multiplier)
-ok 21 - B: A base damage table 18/48/95/170 (no multiplier)
+ok 54 - B: A base damage table 18/48/95/170 (no multiplier)
   ---
-  duration_ms: 0.1398
+  duration_ms: 0.14456
   type: 'test'
   ...
 # Subtest: B: combo adds 20% per step, capped at +100%
-ok 22 - B: combo adds 20% per step, capped at +100%
+ok 55 - B: combo adds 20% per step, capped at +100%
   ---
-  duration_ms: 0.16279
+  duration_ms: 0.164061
   type: 'test'
   ...
 # Subtest: B: each weapon normal damage is rounded integer of base x multiplier
-ok 23 - B: each weapon normal damage is rounded integer of base x multiplier
+ok 56 - B: each weapon normal damage is rounded integer of base x multiplier
   ---
-  duration_ms: 1.232811
+  duration_ms: 1.388112
   type: 'test'
   ...
 # Subtest: B: dominant weapon by cells, tie goes to lower id
-ok 24 - B: dominant weapon by cells, tie goes to lower id
+ok 57 - B: dominant weapon by cells, tie goes to lower id
   ---
-  duration_ms: 0.11273
+  duration_ms: 0.12051
   type: 'test'
   ...
 # Subtest: B: split damage (boomerang 60/40, bow 3 arrows, sword 2 cuts) sums exactly
-ok 25 - B: split damage (boomerang 60/40, bow 3 arrows, sword 2 cuts) sums exactly
+ok 58 - B: split damage (boomerang 60/40, bow 3 arrows, sword 2 cuts) sums exactly
   ---
-  duration_ms: 0.470721
+  duration_ms: 0.550551
   type: 'test'
   ...
 # Subtest: B: 4+ lines raise the special flag and use the special base
-ok 26 - B: 4+ lines raise the special flag and use the special base
+ok 59 - B: 4+ lines raise the special flag and use the special base
   ---
-  duration_ms: 1.06266
+  duration_ms: 0.205101
   type: 'test'
   ...
 # Subtest: B: hammer attack grants one next-line +15%, consumed once, no stacking
-ok 27 - B: hammer attack grants one next-line +15%, consumed once, no stacking
+ok 60 - B: hammer attack grants one next-line +15%, consumed once, no stacking
   ---
-  duration_ms: 0.481631
+  duration_ms: 0.58829
   type: 'test'
   ...
 # Subtest: B: buffs are cleared on boss change and on reset
-ok 28 - B: buffs are cleared on boss change and on reset
+ok 61 - B: buffs are cleared on boss change and on reset
   ---
-  duration_ms: 0.44001
+  duration_ms: 0.43825
   type: 'test'
   ...
 # Subtest: B: shield weapon grants one next-hit 30% reduction, applied after guard
-ok 29 - B: shield weapon grants one next-hit 30% reduction, applied after guard
+ok 62 - B: shield weapon grants one next-hit 30% reduction, applied after guard
   ---
-  duration_ms: 0.380441
+  duration_ms: 0.361961
   type: 'test'
   ...
 # Subtest: B: clear event carries row/cell ids before removal
-ok 30 - B: clear event carries row/cell ids before removal
+ok 63 - B: clear event carries row/cell ids before removal
   ---
-  duration_ms: 0.24875
+  duration_ms: 0.28368
   type: 'test'
   ...
 # Subtest: B: one attack subtracts HP once even with several visual hits
-ok 31 - B: one attack subtracts HP once even with several visual hits
+ok 64 - B: one attack subtracts HP once even with several visual hits
   ---
-  duration_ms: 0.18657
+  duration_ms: 0.209971
   type: 'test'
   ...
 # Subtest: B: defeat targets the current boss and never damages the next one
-ok 32 - B: defeat targets the current boss and never damages the next one
+ok 65 - B: defeat targets the current boss and never damages the next one
   ---
-  duration_ms: 0.12583
+  duration_ms: 0.13486
   type: 'test'
   ...
 # Subtest: B: no boss attack or line attack after loss/win
-ok 33 - B: no boss attack or line attack after loss/win
+ok 66 - B: no boss attack or line attack after loss/win
   ---
-  duration_ms: 0.08824
+  duration_ms: 0.08778
   type: 'test'
   ...
 # Subtest: B: guard timing constants (180ms hold / 520ms perfect) are preserved
-ok 34 - B: guard timing constants (180ms hold / 520ms perfect) are preserved
+ok 67 - B: guard timing constants (180ms hold / 520ms perfect) are preserved
   ---
-  duration_ms: 0.054
+  duration_ms: 0.05768
   type: 'test'
   ...
 # Subtest: B: boss HP 100/210/360 and intervals preserved
-ok 35 - B: boss HP 100/210/360 and intervals preserved
+ok 68 - B: boss HP 100/210/360 and intervals preserved
   ---
-  duration_ms: 0.08088
+  duration_ms: 0.08241
   type: 'test'
   ...
 # Subtest: B: snapshot exposes HUD buffs and next queue
-ok 36 - B: snapshot exposes HUD buffs and next queue
+ok 69 - B: snapshot exposes HUD buffs and next queue
   ---
-  duration_ms: 0.1435
+  duration_ms: 0.164281
   type: 'test'
   ...
-1..36
-# tests 36
+1..69
+# tests 69
 # suites 0
-# pass 36
+# pass 69
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 163.800707
+# duration_ms 198.159125

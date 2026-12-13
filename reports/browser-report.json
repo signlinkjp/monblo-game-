@@ -11,6 +11,16 @@
       "detail": "{'screen': 'home', 'footBottom': 558, 'innerH': 568, 'start': True}"
     },
     {
+      "name": "320x568: both mode cards fit",
+      "ok": true,
+      "detail": "{'rects': [{'name': 'エンドレス', 'right': 156, 'bottom': 394.296875, 'best': 'ベスト —'}, {'name': 'タイムアタック', 'right': 306, 'bottom': 394.296875, 'best': 'ベスト —'}], 'innerW': 320, 'innerH': 568, 'scrollW': 320, 'names': ['エンドレス', 'タイムアタック']}"
+    },
+    {
+      "name": "320x568: mode cards show name + best line",
+      "ok": true,
+      "detail": "{'rects': [{'name': 'エンドレス', 'right': 156, 'bottom': 394.296875, 'best': 'ベスト —'}, {'name': 'タイムアタック', 'right': 306, 'bottom': 394.296875, 'best': 'ベスト —'}], 'innerW': 320, 'innerH': 568, 'scrollW': 320, 'names': ['エンドレス', 'タイムアタック']}"
+    },
+    {
       "name": "320x568: game screen fits",
       "ok": true,
       "detail": "{'screen': 'game', 'innerH': 568, 'board': [168, 299], 'boardBottom': 488.953125, 'shieldBottom': 553, 'footerBottom': 566, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'fxDpr': 1.6, 'grid': [9, 16], 'piece': True}"
@@ -41,6 +51,16 @@
       "detail": "{'screen': 'home', 'footBottom': 834, 'innerH': 844, 'start': True}"
     },
     {
+      "name": "390x844: both mode cards fit",
+      "ok": true,
+      "detail": "{'rects': [{'name': 'エンドレス', 'right': 191, 'bottom': 495.71875, 'best': 'ベスト —'}, {'name': 'タイムアタック', 'right': 376, 'bottom': 495.71875, 'best': 'ベスト —'}], 'innerW': 390, 'innerH': 844, 'scrollW': 390, 'names': ['エンドレス', 'タイムアタック']}"
+    },
+    {
+      "name": "390x844: mode cards show name + best line",
+      "ok": true,
+      "detail": "{'rects': [{'name': 'エンドレス', 'right': 191, 'bottom': 495.71875, 'best': 'ベスト —'}, {'name': 'タイムアタック', 'right': 376, 'bottom': 495.71875, 'best': 'ベスト —'}], 'innerW': 390, 'innerH': 844, 'scrollW': 390, 'names': ['エンドレス', 'タイムアタック']}"
+    },
+    {
       "name": "390x844: game screen fits",
       "ok": true,
       "detail": "{'screen': 'game', 'innerH': 844, 'board': [238, 423], 'boardBottom': 717.96875, 'shieldBottom': 826.859375, 'footerBottom': 842, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'fxDpr': 1.6, 'grid': [9, 16], 'piece': True}"
@@ -69,6 +89,16 @@
       "name": "430x932: home fits the viewport",
       "ok": true,
       "detail": "{'screen': 'home', 'footBottom': 922, 'innerH': 932, 'start': True}"
+    },
+    {
+      "name": "430x932: both mode cards fit",
+      "ok": true,
+      "detail": "{'rects': [{'name': 'エンドレス', 'right': 211, 'bottom': 511.15625, 'best': 'ベスト —'}, {'name': 'タイムアタック', 'right': 416, 'bottom': 511.15625, 'best': 'ベスト —'}], 'innerW': 430, 'innerH': 932, 'scrollW': 430, 'names': ['エンドレス', 'タイムアタック']}"
+    },
+    {
+      "name": "430x932: mode cards show name + best line",
+      "ok": true,
+      "detail": "{'rects': [{'name': 'エンドレス', 'right': 211, 'bottom': 511.15625, 'best': 'ベスト —'}, {'name': 'タイムアタック', 'right': 416, 'bottom': 511.15625, 'best': 'ベスト —'}], 'innerW': 430, 'innerH': 932, 'scrollW': 430, 'names': ['エンドレス', 'タイムアタック']}"
     },
     {
       "name": "430x932: game screen fits",
@@ -291,19 +321,189 @@
       "detail": "{'unlocked': True, 'state': 'running', 'voices': 0, 'max': 12, 'compressor': True, 'bgm': True, 'haptics': True}"
     },
     {
+      "name": "C: browser build has no store bridge (safe fallback)",
+      "ok": true,
+      "detail": "{'native': False, 'buy': {'ok': False, 'pro': False, 'reason': 'unavailable'}, 'version': 'no001c'}"
+    },
+    {
+      "name": "C: a native build ignores the dev Pro unlock",
+      "ok": true,
+      "detail": "{'before': False, 'after': False, 'nativePro': True}"
+    },
+    {
+      "name": "C: locked mode opens the Pro sheet with the selection shown",
+      "ok": true,
+      "detail": "{'screen': 'pro', 'sheet': True, 'pending': '選択中：エンドレス（Proで開始できます）', 'pro': False}"
+    },
+    {
+      "name": "C: Pro unlocks and endless starts immediately",
+      "ok": true,
+      "detail": "{'screen': 'game', 'pro': True, 'mode': 'endless', 'gmode': 'endless', 'wave': 1, 'kills': 0, 'rank': 'WAVE 1', 'stage': 'KILL 0', 'timeLeft': 0, 'hp': 100, 'best': 'ベスト —'}"
+    },
+    {
+      "name": "C: endless kill -> wave 2, next boss, heal +15, KILL 1",
+      "ok": true,
+      "detail": "{'kills': 1, 'wave': 2, 'hp': 241, 'boss': '溶岩巨人', 'player': 55, 'bossIndex': 1, 'rank': 'WAVE 2', 'stage': 'KILL 1', 'bossName': '溶岩巨人', 'score': 430}"
+    },
+    {
+      "name": "C: endless result shows wave / score / kills / best",
+      "ok": true,
+      "detail": "{'status': 'lost', 'overlay': True, 'title': 'WAVE 3 リザルト', 'text': 'スコア 980 ／ 撃破 2体 ／ 2ライン', 'best': 'ベスト 980  ★ 自己ベスト更新', 'bestShown': True, 'score': 980, 'kills': 2, 'wave': 3, 'rec': {'endless': {'score': 980, 'kills': 2, 'wave': 3, 'lines': 2}, 'timeattack': {'score': 0, 'kills': 0, 'wave': 0, 'lines': 0}}}"
+    },
+    {
+      "name": "C: endless best score is stored",
+      "ok": true,
+      "detail": "{'endless': {'score': 980, 'kills': 2, 'wave': 3, 'lines': 2}, 'timeattack': {'score': 0, 'kills': 0, 'wave': 0, 'lines': 0}}"
+    },
+    {
+      "name": "C: home card shows the endless best and PLAY state",
+      "ok": true,
+      "detail": "{'best': 'ベスト 980', 'lock': 'プレイ', 'unlocked': True}"
+    },
+    {
+      "name": "C: best score + Pro survive a reload",
+      "ok": true,
+      "detail": "{'best': 'ベスト 980', 'pro': True, 'rec': {'endless': {'score': 980, 'kills': 2, 'wave': 3, 'lines': 2}, 'timeattack': {'score': 0, 'kills': 0, 'wave': 0, 'lines': 0}}}"
+    },
+    {
+      "name": "C: time attack starts with a 120 s clock",
+      "ok": true,
+      "detail": "{'mode': 'timeattack', 'gmode': 'timeattack', 'timeLeft': 119260.69999999774, 'stage': '⏱ 2:00', 'rank': 'タイムアタック', 'hp': 70}"
+    },
+    {
+      "name": "C: time attack shortens the boss HP (70)",
+      "ok": true,
+      "detail": "{'mode': 'timeattack', 'gmode': 'timeattack', 'timeLeft': 119260.69999999774, 'stage': '⏱ 2:00', 'rank': 'タイムアタック', 'hp': 70}"
+    },
+    {
+      "name": "C: timer under 15 s is highlighted",
+      "ok": true,
+      "detail": "{'cls': 'stage low', 'text': '⏱ 0:11'}"
+    },
+    {
+      "name": "C: time up ends the run and shows score + best",
+      "ok": true,
+      "detail": "{'status': 'timeup', 'overlay': True, 'title': 'タイムアップ！', 'text': 'スコア 1,060 ／ 撃破 2体 ／ 2ライン', 'best': 'ベスト 1,060  ★ 自己ベスト更新', 'score': 1060, 'kills': 2, 'rec': {'endless': {'score': 980, 'kills': 2, 'wave': 3, 'lines': 2}, 'timeattack': {'score': 1060, 'kills': 2, 'wave': 3, 'lines': 2}}}"
+    },
+    {
+      "name": "C: time attack best is stored",
+      "ok": true,
+      "detail": "{'score': 1060, 'kills': 2, 'wave': 3, 'lines': 2}"
+    },
+    {
+      "name": "C: time attack death shows the time attack result title",
+      "ok": true,
+      "detail": "{'status': 'lost', 'title': 'タイムアタック リザルト', 'mode': 'timeattack', 'text': 'スコア 0 ／ 撃破 0体 ／ 0ライン'}"
+    },
+    {
+      "name": "C: home START always opens the story mode",
+      "ok": true,
+      "detail": "{'mode': 'story', 'screen': 'game', 'stage': '1 / 3'}"
+    },
+    {
+      "name": "C: native build ignores #pro=1 and a stored preview flag",
+      "ok": true,
+      "detail": "{'available': True, 'pro': False, 'version': 'test-native-1', 'devHidden': True}"
+    },
+    {
+      "name": "C: native purchase unlocks Pro and starts the chosen mode",
+      "ok": true,
+      "detail": "{'pro': True, 'screen': 'game', 'mode': 'endless', 'cta': 'プロモード有効'}"
+    },
+    {
+      "name": "C: native mode raises no JS errors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C: app icon is embedded (opening / touch / favicon)",
+      "ok": true,
+      "detail": "{'open': [192, 192], 'touch': 'data:image/png;base64,', 'fav': 'data:image/png;base64,', 'home': 32}"
+    },
+    {
+      "name": "C: 320x568 English + XL home fits with mode cards",
+      "ok": true,
+      "detail": "{'foot': 558, 'innerH': 568, 'innerW': 320, 'scrollW': 320, 'scrollH': 568, 'cards': [[14, 156, 430], [164, 306, 430]], 'lang': 'en', 'pro': True, 'desc': 'none', 'best': 'BEST —'}"
+    },
+    {
+      "name": "C: 320x568 has no JS errors after mode work",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C: 320x568 English + XL endless game fits",
+      "ok": true,
+      "detail": "{'mode': 'endless', 'rank': 'WAVE 1', 'stage': 'KILL 0', 'foot': 566, 'shield': 551, 'board': 487.953125, 'innerH': 568, 'scrollW': 320, 'innerW': 320, 'scrollH': 568}"
+    },
+    {
+      "name": "C: 320x568 English + XL time attack header fits",
+      "ok": true,
+      "detail": "{'mode': 'timeattack', 'rank': 'Time Attack', 'stage': '⏱ 2:00', 'lineW': 290, 'boxW': 290, 'rankRight': 92.21875, 'nameLeft': 98.21875, 'nameRight': 232.375, 'stateLeft': 250.84375, 'innerW': 320, 'scrollW': 320}"
+    },
+    {
+      "name": "C: 390x844 English + XL home fits with mode cards",
+      "ok": true,
+      "detail": "{'foot': 834, 'innerH': 844, 'innerW': 390, 'scrollW': 390, 'scrollH': 844, 'cards': [[14, 191, 516], [199, 376, 516]], 'lang': 'en', 'pro': True, 'desc': 'block', 'best': 'BEST —'}"
+    },
+    {
+      "name": "C: 390x844 has no JS errors after mode work",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C: 390x844 English + XL endless game fits",
+      "ok": true,
+      "detail": "{'mode': 'endless', 'rank': 'WAVE 1', 'stage': 'KILL 0', 'foot': 842, 'shield': 820.3125, 'board': 721.3125, 'innerH': 844, 'scrollW': 390, 'innerW': 390, 'scrollH': 844}"
+    },
+    {
+      "name": "C: 390x844 English + XL time attack header fits",
+      "ok": true,
+      "detail": "{'mode': 'timeattack', 'rank': 'Time Attack', 'stage': '⏱ 2:00', 'lineW': 360, 'boxW': 360, 'rankRight': 92.21875, 'nameLeft': 98.21875, 'nameRight': 232.375, 'stateLeft': 328.421875, 'innerW': 390, 'scrollW': 390}"
+    },
+    {
+      "name": "C: 430x932 English + XL home fits with mode cards",
+      "ok": true,
+      "detail": "{'foot': 922, 'innerH': 932, 'innerW': 430, 'scrollW': 430, 'scrollH': 932, 'cards': [[14, 211, 531], [219, 416, 531]], 'lang': 'en', 'pro': True, 'desc': 'block', 'best': 'BEST —'}"
+    },
+    {
+      "name": "C: 430x932 has no JS errors after mode work",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C: 430x932 English + XL endless game fits",
+      "ok": true,
+      "detail": "{'mode': 'endless', 'rank': 'WAVE 1', 'stage': 'KILL 0', 'foot': 930, 'shield': 908.3125, 'board': 804.0625, 'innerH': 932, 'scrollW': 430, 'innerW': 430, 'scrollH': 932}"
+    },
+    {
+      "name": "C: 430x932 English + XL time attack header fits",
+      "ok": true,
+      "detail": "{'mode': 'timeattack', 'rank': 'Time Attack', 'stage': '⏱ 2:00', 'lineW': 400, 'boxW': 400, 'rankRight': 92.21875, 'nameLeft': 98.21875, 'nameRight': 232.375, 'stateLeft': 368.421875, 'innerW': 430, 'scrollW': 430}"
+    },
+    {
+      "name": "C: source version loads its CSS / JS / icon under the CSP",
+      "ok": true,
+      "detail": "[{'screen': 'opening', 'icon': [192, 192], 'css': '50.7px', 'boss': 'WebGL GPU (2D shader mesh)', 'csp': \"default-src 'none'; img-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline' file:; script-src 'self' 'unsafe-inline' file:; font-src data: file:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'\"}, []]"
+    },
+    {
+      "name": "C: CSP allows local files but blocks the network",
+      "ok": true,
+      "detail": "default-src 'none'; img-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline' file:; script-src 'self' 'unsafe-inline' file:; font-src data: file:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    },
+    {
       "name": "15s performance run completes",
       "ok": true,
-      "detail": "{'frames': 406, 'avgMs': 36.74, 'avgFps': 27.2, 'p95': 50, 'peakParticles': 215, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'dpr': 1.6, 'memMB': 10, 'ua': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36', 'gl': 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)'}"
+      "detail": "{'frames': 271, 'avgMs': 54.86, 'avgFps': 18.2, 'p95': 66.7, 'peakParticles': 214, 'renderer': 'Canvas 2D (WebGL復帰待ち)', 'bossMode': 'Canvas 2D', 'dpr': 1.6, 'memMB': 10, 'ua': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36', 'gl': 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)'}"
     }
   ],
   "perf": {
-    "frames": 406,
-    "avgMs": 36.74,
-    "avgFps": 27.2,
-    "p95": 50,
-    "peakParticles": 215,
-    "renderer": "WebGL2 GPU",
-    "bossMode": "WebGL GPU (2D shader mesh)",
+    "frames": 271,
+    "avgMs": 54.86,
+    "avgFps": 18.2,
+    "p95": 66.7,
+    "peakParticles": 214,
+    "renderer": "Canvas 2D (WebGL復帰待ち)",
+    "bossMode": "Canvas 2D",
     "dpr": 1.6,
     "memMB": 10,
     "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",

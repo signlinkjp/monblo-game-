@@ -1,0 +1,17 @@
+{
+  "appId": "jp.signlink.monblo",
+  "appName": "MONBLO!!",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#04080f"
+  },
+  "android": {
+    "backgroundColor": "#04080f",
+    "allowMixedContent": false
+  }
+}

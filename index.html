@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#050a14">
-<title>MONBLO!! | No.001-B</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline' file:; script-src 'self' 'unsafe-inline' file:; font-src data: file:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MONBLO!!">
+<meta name="description" content="MONBLO!! — 逆重力武器ブロックバトル。ブロックで武器を鍛えてボスを討て。">
+<title>MONBLO!! | No.001-C</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/icon/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/icon-180.png">
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
@@ -63,6 +71,7 @@
         <div id="overlay">
           <h2 id="overlayTitle" data-i18n="overlay.title">武器を鍛え、討ち倒せ。</h2>
           <p id="overlayText" data-i18n-html="overlay.body">ブロックは下から上へ。<br>横一列を完成させて武器を鍛え、ボスへ撃ち込め！</p>
+          <p id="overlayBest" class="bestLine" hidden></p>
           <button id="start" data-i18n="overlay.start">戦闘開始</button>
         </div>
       </div>
@@ -121,6 +130,7 @@
   <!-- ================= OPENING ================= -->
   <div id="opening" class="screen fullScreen opening">
     <div class="openInner">
+      <img class="openIcon" src="assets/icon/icon-192.webp" width="96" height="96" alt="MONBLO!!" decoding="async">
       <small class="openTag" data-i18n="app.tagline">逆重力武器バトル</small>
       <h1 class="openLogo">MONBLO<span>!!</span></h1>
       <p class="openNote" data-i18n="opening.note">ブロックを積んで武器を鍛え、ボスを討て。</p>
@@ -132,9 +142,12 @@
   <!-- ================= HOME ================= -->
   <div id="home" class="screen fullScreen home" hidden>
     <header class="homeTop">
-      <div>
-        <small data-i18n="app.tagline">逆重力武器バトル</small>
-        <h1>MONBLO<span>!!</span><b id="homeProBadge" class="proBadge" hidden>PRO</b></h1>
+      <div class="homeBrand">
+        <img class="homeIcon" src="assets/icon/favicon-32.png" width="34" height="34" alt="" decoding="async">
+        <div>
+          <small data-i18n="app.tagline">逆重力武器バトル</small>
+          <h1>MONBLO<span>!!</span><b id="homeProBadge" class="proBadge" hidden>PRO</b></h1>
+        </div>
       </div>
       <button id="homeSettings" class="tool" data-i18n-aria="nav.settings" aria-label="設定">⚙</button>
     </header>
@@ -150,17 +163,23 @@
       <small data-i18n="home.modes">追加モード</small>
       <div class="modeRow">
         <button class="modeCard" data-mode="endless">
-          <span data-i18n="mode.endless">エンドレス</span><b class="lock" data-i18n="mode.locked">PRO限定</b>
+          <span class="modeName" data-i18n="mode.endless">エンドレス</span>
+          <small class="modeDesc" data-i18n="mode.endless.desc">倒すほどボスが強化</small>
+          <b class="lock" data-i18n="mode.locked">PRO限定</b>
+          <small class="modeBest"></small>
         </button>
         <button class="modeCard" data-mode="timeattack">
-          <span data-i18n="mode.timeattack">タイムアタック</span><b class="lock" data-i18n="mode.locked">PRO限定</b>
+          <span class="modeName" data-i18n="mode.timeattack">タイムアタック</span>
+          <small class="modeDesc" data-i18n="mode.timeattack.desc">120秒で何体倒せるか</small>
+          <b class="lock" data-i18n="mode.locked">PRO限定</b>
+          <small class="modeBest"></small>
         </button>
       </div>
-      <p class="note" data-i18n="home.modesNote">大ボスへの挑戦と追加モードはプロモードで解放。</p>
+      <p class="note" id="homeModesNote" data-i18n="home.modesNote">大ボスへの挑戦と追加モードはプロモードで解放。</p>
     </div>
     <footer class="homeFoot">
       <span data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</span>
-      <span>NO.001-B</span>
+      <span>NO.001-C</span>
     </footer>
   </div>
 
@@ -178,6 +197,8 @@
       <p data-i18n="howto.p3">敵の攻撃ゲージが満ちる前に盾を長押し。防御開始から520ms以内ならジャスト防御で0ダメージ＋12反撃。</p>
       <p data-i18n="howto.p4">7種の武器はそれぞれ固有の効果を持ちます。4ライン以上で必殺技演出。同じ武器を揃えるほど攻撃が伸びます。</p>
       <p data-i18n="howto.p5">小ボス・中ボスは無料。大ボス「紅蓮竜王」と追加モードはプロモードで解放されます。</p>
+      <p data-i18n="howto.p6">エンドレス：撃破するたびに次のボスが強化されてループします。倒した数とウェーブ、スコアのベストを記録。</p>
+      <p data-i18n="howto.p7">タイムアタック：120秒のカウントダウンで何体倒せるかを競います。終了時にスコアとベストを表示。</p>
     </div>
   </section>
 
@@ -226,7 +247,7 @@
       </div>
       <div class="group">
         <button id="openPrivacy" class="homeBtn" data-i18n="settings.privacy">プライバシーポリシー</button>
-        <label class="row"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle" type="checkbox"></label>
+        <label class="row devRow"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle" type="checkbox"></label>
         <p class="note" data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</p>
         <p class="note" id="audioState" data-i18n="audio.locked">音：未解禁（最初のタップで有効）</p>
         <p class="note" data-i18n="settings.saved">設定はこの端末に保存されます。</p>
@@ -261,12 +282,14 @@
       <ul class="freeList"><li data-i18n="pro.free">無料で遊べる範囲</li></ul>
       <ul class="plusList">
         <li data-i18n="pro.plus1">紅蓮竜王（大ボス）への挑戦権</li>
-        <li data-i18n="pro.plus2">追加モード枠（エンドレス／タイムアタック）</li>
+        <li data-i18n="pro.plus2">追加モード：エンドレス／タイムアタック</li>
         <li data-i18n="pro.plus3">プロモード表示とシェア用バッジ</li>
       </ul>
+      <p id="proPending" class="note pendingNote" hidden></p>
       <button id="proCta" class="bigStart" data-i18n="pro.cta">プロモードを有効にする</button>
+      <p id="proPreviewNote" class="note previewNote"></p>
       <p id="proState" class="note"></p>
-      <label class="row"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle2" type="checkbox"></label>
+      <label class="row devRow"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle2" type="checkbox"></label>
       <p class="note" data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</p>
     </div>
   </section>
@@ -283,6 +306,7 @@
 
   <canvas id="fx" aria-hidden="true"></canvas>
 </main>
+<script src="src/bridge.js"></script>
 <script src="src/data.js"></script>
 <script src="src/i18n.js"></script>
 <script src="src/glyphs.js"></script>

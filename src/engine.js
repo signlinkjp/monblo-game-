@@ -9,12 +9,14 @@
     PERFECT_GUARD_MS, SHIELD_REDUCE, SHIELD_GUARD_DAMAGE, PERFECT_COUNTER } = D;
 
   class Game {
-    constructor({ width = 9, height = 16, rng = Math.random, onEvent = () => {} } = {}) {
+    constructor({ width = 9, height = 16, rng = Math.random, onEvent = () => {}, mode = 'story' } = {}) {
       Object.assign(this, { width, height, rng, onEvent });
+      this.mode = D.isMode(mode) ? mode : 'story';
       this.reset();
     }
 
-    reset() {
+    reset(mode = this.mode) {
+      this.mode = D.isMode(mode) ? mode : 'story';
       this.board = Array.from({ length: this.height }, () => Array(this.width).fill(-1));
       this.bag = [];
       this.queue = [];
@@ -22,7 +24,11 @@
       this.lines = 0;
       this.combo = 0;
       this.bossIndex = 0;
-      this.bossHP = BOSSES[0].hp;
+      this.wave = 1;
+      this.kills = 0;
+      this.timeLeft = this.mode === 'timeattack' ? D.MODES.timeattack.timeLimitMs : 0;
+      this.bossDef = D.bossForWave(this.mode, 1, 0);
+      this.bossHP = this.bossDef.hp;
       this.playerHP = 100;
       this.guard = false;
       this.guardMs = 0;
@@ -39,8 +45,12 @@
     }
 
     emit(type, data = {}) { this.onEvent({ type, ...data }); }
-    get boss() { return BOSSES[this.bossIndex]; }
+    get boss() {
+      if (this.mode === 'story') return BOSSES[this.bossIndex];
+      return this.bossDef || BOSSES[this.bossIndex];
+    }
     get level() { return this.bossIndex + 1; }
+    get isMode() { return this.mode !== 'story'; }
     get speed() { return Math.max(210, 720 - this.bossIndex * 100 - Math.floor(this.lines / 6) * 40); }
 
     // 7-bag randomiser (A behaviour)
@@ -195,18 +205,37 @@
       this.emit('attack', record);
       if (this.bossHP === 0) {
         const defeated = targetBoss;
-        this.emit('defeat', { boss: defeated, seq });
-        if (this.bossIndex === BOSSES.length - 1) {
-          this.status = 'won';
-          this.guard = false;
-          this.emit('won');
+        const defeatedWave = this.wave;
+        this.kills++;
+        const bonus = D.killBonus(this.mode, defeatedWave);
+        if (bonus) this.score += bonus;
+        this.emit('defeat', { boss: defeated, seq, wave: defeatedWave, kills: this.kills, bonus });
+        if (this.mode === 'story') {
+          if (this.bossIndex === BOSSES.length - 1) {
+            this.status = 'won';
+            this.guard = false;
+            this.emit('won');
+          } else {
+            this.bossIndex++;
+            this.bossHP = this.boss.hp;
+            this.playerHP = Math.min(100, this.playerHP + 20);
+            this.attackClock = 0;
+            this.clearBuffs();          // buffs do not carry across bosses
+            this.emit('nextBoss', { boss: this.bossIndex, wave: this.wave, kills: this.kills });
+          }
         } else {
-          this.bossIndex++;
-          this.bossHP = this.boss.hp;
-          this.playerHP = Math.min(100, this.playerHP + 20);
+          // Endless / time attack: loop the three bosses and keep going.
+          this.wave++;
+          this.bossIndex = (this.bossIndex + 1) % BOSSES.length;
+          this.bossDef = D.bossForWave(this.mode, this.wave, this.bossIndex);
+          this.bossHP = this.bossDef.hp;
+          this.playerHP = Math.min(100, this.playerHP + D.MODES[this.mode].healPerWave);
           this.attackClock = 0;
-          this.clearBuffs();          // buffs do not carry across bosses
-          this.emit('nextBoss', { boss: this.bossIndex });
+          this.clearBuffs();
+          this.emit('nextBoss', {
+            boss: this.bossIndex, wave: this.wave, kills: this.kills,
+            hp: this.bossHP, damage: this.bossDef.damage, interval: this.bossDef.interval
+          });
         }
       }
       return record;
@@ -255,6 +284,17 @@
     tick(ms) {
       if (this.status !== 'playing') return;
       this.elapsed += ms;
+      if (this.mode === 'timeattack') {
+        this.timeLeft = Math.max(0, this.timeLeft - ms);
+        if (this.timeLeft === 0) {
+          this.status = 'timeup';
+          this.guard = false;
+          this.emit('timeup', {
+            score: this.score, kills: this.kills, wave: this.wave, lines: this.lines
+          });
+          return;
+        }
+      }
       this.attackClock += ms;
       if (this.guard) this.guardMs += ms;
       if (this.attackClock >= this.boss.interval) this.enemyAttack();
@@ -269,15 +309,16 @@
     // Compact HUD snapshot (used by app + browser tests).
     snapshot() {
       return {
-        status: this.status, boss: this.bossIndex, bossName: this.boss.name, bossHP: this.bossHP,
+        mode: this.mode, status: this.status, boss: this.bossIndex, bossName: this.boss.name, bossHP: this.bossHP,
         bossMax: this.boss.hp, playerHP: this.playerHP, score: this.score, lines: this.lines,
         combo: this.combo, buffs: { ...this.buffs }, weapon: this.piece ? this.piece.id : -1,
-        next: this.queue.slice(0, 3), guard: this.guard, attackSeq: this.attackSeq
+        next: this.queue.slice(0, 3), guard: this.guard, attackSeq: this.attackSeq,
+        wave: this.wave, kills: this.kills, timeLeft: this.timeLeft
       };
     }
   }
 
-  const api = { Game, WEAPONS, BOSSES, rotate, normalize, dominantWeapon, computeAttack };
+  const api = { Game, WEAPONS, BOSSES, MODES: D.MODES, bossForWave: D.bossForWave, killBonus: D.killBonus, mergeRecord: D.mergeRecord, rotate, normalize, dominantWeapon, computeAttack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Monblo = api;
 })(globalThis);
