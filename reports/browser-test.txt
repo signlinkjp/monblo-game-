@@ -1,10 +1,63 @@
-renderer Canvas 2D
-art PASS
-layout 390x844 PASS
-layout 360x640 PASS
-layout 430x932 PASS
-start / actual touch move / rotate / launch PASS
-shield hold/release PASS
-line clear / damage UI PASS
-pause/resume/reset PASS
-JS errors 0
+PASS 320x568: opening screen visible
+PASS 320x568: home fits the viewport — {'screen': 'home', 'footBottom': 558, 'innerH': 568, 'start': True}
+PASS 320x568: game screen fits — {'screen': 'game', 'innerH': 568, 'board': [168, 299], 'boardBottom': 488.953125, 'shieldBottom': 553, 'footerBottom': 566, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'fxDpr': 1.6, 'grid': [9, 16], 'piece': True}
+PASS 320x568: square 9x16 cells — cell 18.7x18.7
+PASS 320x568: WebGL board + boss — WebGL2 GPU / WebGL GPU (2D shader mesh)
+PASS 320x568: no JS errors
+PASS 390x844: opening screen visible
+PASS 390x844: home fits the viewport — {'screen': 'home', 'footBottom': 834, 'innerH': 844, 'start': True}
+PASS 390x844: game screen fits — {'screen': 'game', 'innerH': 844, 'board': [238, 423], 'boardBottom': 717.96875, 'shieldBottom': 826.859375, 'footerBottom': 842, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'fxDpr': 1.6, 'grid': [9, 16], 'piece': True}
+PASS 390x844: square 9x16 cells — cell 26.4x26.4
+PASS 390x844: WebGL board + boss — WebGL2 GPU / WebGL GPU (2D shader mesh)
+PASS 390x844: no JS errors
+PASS 430x932: opening screen visible
+PASS 430x932: home fits the viewport — {'screen': 'home', 'footBottom': 922, 'innerH': 932, 'start': True}
+PASS 430x932: game screen fits — {'screen': 'game', 'innerH': 932, 'board': [278, 494], 'boardBottom': 806.71875, 'shieldBottom': 914.859375, 'footerBottom': 930, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'fxDpr': 1.6, 'grid': [9, 16], 'piece': True}
+PASS 430x932: square 9x16 cells — cell 30.9x30.9
+PASS 430x932: WebGL board + boss — WebGL2 GPU / WebGL GPU (2D shader mesh)
+PASS 430x932: no JS errors
+PASS WebGL board draws real pixels — {'ctx': 'webgl2', 'nonBlack': 64, 'renderer': 'WebGL2 GPU', 'draws': 'gl'}
+PASS context loss -> Canvas 2D -> restore WebGL — {'before': 'WebGL2 GPU', 'during': 'Canvas 2D (WebGL復帰待ち)', 'after': 'WebGL2 GPU', 'fbVisible': 'block'}
+PASS sword left tap moves
+PASS sword right tap moves
+PASS shield tap rotates
+PASS launch tap locks and scores
+PASS sword hold repeats movement — x=1
+PASS shield hold 180ms guards, release clears — True
+PASS perfect guard <=520ms: 0 damage + 12 counter — {'hp': 100, 'boss': 88}
+PASS held guard takes ceil(25%) — 97
+PASS two fingers: sword + shield at once — {'guard': True, 'x': 0}
+PASS off-screen release clears guard
+PASS app switch pauses with overlay — 一時停止
+PASS forge 0 蒼晶槍 — {'d': 20, 'w': 0, 'hits': [20], 'special': False, 'hp': 80, 'boss': 0}
+PASS forge 1 黄金守護盾 — {'d': 14, 'w': 1, 'hits': [14], 'special': False, 'hp': 86, 'boss': 0}
+PASS forge 2 紫鋼戦槌 — {'d': 18, 'w': 2, 'hits': [18], 'special': False, 'hp': 82, 'boss': 0}
+PASS forge 3 紅蓮戦斧 — {'d': 21, 'w': 3, 'hits': [21], 'special': False, 'hp': 79, 'boss': 0}
+PASS forge 4 疾風ブーメラン — {'d': 18, 'w': 4, 'hits': [11, 7], 'special': False, 'hp': 82, 'boss': 0}
+PASS forge 5 翡翠魔弓 — {'d': 20, 'w': 5, 'hits': [20], 'special': False, 'hp': 80, 'boss': 0}
+PASS forge 6 雷鳴魔剣 — {'d': 19, 'w': 6, 'hits': [11, 8], 'special': False, 'hp': 341, 'boss': 0}
+PASS 4 lines = special 170 damage — {'d': 170, 'w': 2, 'hits': [170], 'special': True, 'hp': 190, 'boss': 0}
+PASS boss runs GPU shader mesh mode — WebGL GPU (2D shader mesh)
+PASS great boss is gated for free players — {'gate': True, 'boss': 2, 'pro': False, 'bossName': '紅蓮竜王'}
+PASS Pro unlock continues into the great boss — {'gate': False, 'pro': True, 'boss': 2, 'name': '紅蓮竜王'}
+PASS great boss battle works — {'d': 66, 'w': 3, 'hits': [66], 'special': False, 'hp': 294, 'boss': 2}
+PASS settings sheet opens with back + home
+PASS language switches to English — {'title': 'SETTINGS', 'start': 'START GAME', 'lang': 'en', 'bullet': 'BGM'}
+PASS text size XL applies — {'cls': 'hurt fs-xl', 'fs': '1.26'}
+PASS BGM / SE / vibration switches work — [{'on': False, 'timer': False}, False, False]
+PASS effects-off (light) mode toggles — {'on': False}
+PASS quality low reduces DPR cap — {'q': 0, 'dpr': 1}
+PASS light effects still applies damage without forge flight — {'hp': 80, 'effects': 0}
+PASS privacy sheet uses t.maks.ts@gmail.com — t.maks.ts@gmail.com
+PASS settings button on a sub screen opens settings
+PASS back returns to the previous sub screen
+PASS home link from a sub screen works
+PASS share uses Web Share API — {'title': 'MONBLO!!', 'text': 'MONBLO!! — 逆重力武器ブロックバトル。7つの武器を鍛えてボスを討て！ [PRO]', 'url': 'file:///workspace/work/monblo/monblo-work/dist/MONBLO.html'}
+PASS share falls back to clipboard — MONBLO!! — 逆重力武器ブロックバトル。7つの武器を鍛えてボスを討て！ [PRO] file:///worksp
+PASS settings + Pro persist after reload — {'lang': 'en', 'pro': True, 'text': 'REVERSE-GRAVITY WEAPON BATTLE'}
+PASS audio unlocks, caps voices, has compressor — {'unlocked': True, 'state': 'running', 'voices': 0, 'max': 12, 'compressor': True, 'bgm': True, 'haptics': True}
+PASS 15s performance run completes — {'frames': 421, 'avgMs': 35.59, 'avgFps': 28.1, 'p95': 50, 'peakParticles': 214, 'renderer': 'WebGL2 GPU', 'bossMode': 'WebGL GPU (2D shader mesh)', 'dpr': 1.6, 'memMB': 10, 'ua': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36', 'gl': 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)'}
+
+PERF {"frames": 421, "avgMs": 35.59, "avgFps": 28.1, "p95": 50, "peakParticles": 214, "renderer": "WebGL2 GPU", "bossMode": "WebGL GPU (2D shader mesh)", "dpr": 1.6, "memMB": 10, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36", "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"}
+
+SUMMARY 59 / 59 passed

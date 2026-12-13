@@ -1,1 +1,298 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>MONBLO!! | No.001-A</title><link rel="stylesheet" href="src/style.css"></head><body><main id="app"><header><div><small>逆重力武器バトル</small><h1>MONBLO<span>!!</span></h1></div><div class="tools"><button id="sound" aria-label="音の切替">♪ ON</button><button id="pause" aria-label="一時停止">Ⅱ</button></div></header><section id="arena"><img id="bossArt" alt="ボス"><div class="arenaShade"></div><div class="bossInfo"><span id="rank">小ボス</span><strong id="bossName"></strong><span id="bossHP"></span><div class="meter"><i id="bossBar"></i></div></div><div class="warn" id="warn"></div><div class="attackmeter"><i id="enemyBar"></i></div></section><section class="player"><span>騎士 HP <b id="playerHP">100</b></span><div class="meter"><i id="playerBar"></i></div><span id="stage">1 / 3</span></section><section class="play"><aside class="left"><small>SCORE</small><strong id="score">0</strong><small>COMBO</small><strong id="combo">0</strong><small>LINES</small><strong id="lines">0</strong><span class="up">↑<br>上昇</span></aside><div class="boardwrap"><canvas id="board" aria-label="逆重力パズル盤面"></canvas><canvas id="emblems" aria-hidden="true"></canvas><div id="fx" aria-hidden="true"></div><div id="overlay"><h2 id="overlayTitle">武器を鍛え、討ち倒せ。</h2><p id="overlayText">ブロックは下から上へ。<br>横一列を完成させてボスを攻撃！</p><button id="start">戦闘開始</button></div></div><aside class="right"><small>NEXT</small><div id="next"></div><small>武器</small><b id="weapon"></b><span id="renderer"></span></aside></section><section class="controls"><div class="sword"><button id="launch" class="blade" aria-label="一気に上昇"><span>▲</span><small>発射</small></button><div class="cross"><button id="left" aria-label="左移動">◀</button><span>◆</span><button id="right" aria-label="右移動">▶</button></div><div class="grip"></div></div><div class="hint"><b>ライン完成で攻撃</b><small>盾タップ：回転<br>盾長押し：防御</small><button id="restart">リスタート</button></div><button id="shield" aria-label="盾 回転または長押し防御"><svg viewBox="0 0 100 110"><path d="M50 4 94 19 88 67 Q78 91 50 105 Q22 91 12 67 L6 19Z" fill="#173b64" stroke="#7bdfff" stroke-width="4"/><path d="M50 13 83 25 78 65 Q68 85 50 94 Q32 85 22 65 L17 25Z" fill="#255a86" stroke="#a3c5e3" stroke-width="2"/><text x="50" y="64" text-anchor="middle" fill="#e6faff" font-size="44">⟳</text></svg><small>回転 / 防御</small></button></section><footer>NO.001-A • PROTOTYPE <span>9 × 16 / REVERSE GRAVITY</span></footer></main><script src="src/engine.js"></script><script src="src/render.js"></script><script src="src/app.js"></script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#050a14">
+<title>MONBLO!! | No.001-B</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<main id="app">
+  <!-- ================= GAME ================= -->
+  <div id="gameScreen" class="screen gameScreen" hidden>
+    <header class="topbar">
+      <button id="homeBtn" class="tool" data-i18n-aria="nav.home" aria-label="ホーム">⌂</button>
+      <div class="brand">
+        <small data-i18n="app.tagline">逆重力武器バトル</small>
+        <h1>MONBLO<span>!!</span></h1>
+      </div>
+      <div class="tools">
+        <button id="sound" class="tool" aria-label="音の切替">♪<b>ON</b></button>
+        <button id="settingsBtn" class="tool" data-i18n-aria="nav.settings" aria-label="設定">⚙</button>
+        <button id="pause" class="tool" aria-label="一時停止">Ⅱ</button>
+      </div>
+    </header>
+
+    <section id="arena" aria-label="ボス">
+      <div class="stageArt"><canvas id="bossCv" aria-label="ボス演出"></canvas></div>
+      <div class="bossHud">
+        <div class="bossLine">
+          <span id="rank" class="rank">小ボス</span>
+          <strong id="bossName">氷牙獣</strong>
+          <span id="bossState" class="state">待機</span>
+        </div>
+        <div class="hpRow">
+          <span id="bossHP" class="hpText">HP 100/100</span>
+          <div class="meter boss"><i id="bossBar"></i></div>
+        </div>
+      </div>
+      <div class="warn" id="warn"></div>
+      <div class="attackmeter" title="敵の攻撃ゲージ"><i id="enemyBar"></i></div>
+    </section>
+
+    <section class="player" aria-label="騎士">
+      <span class="lab" data-i18n="hud.player">騎士 HP</span>
+      <b id="playerHP">100</b>
+      <div class="meter player"><i id="playerBar"></i></div>
+      <span id="stage" class="stage">1 / 3</span>
+    </section>
+
+    <section class="play">
+      <aside class="stats">
+        <small data-i18n="hud.score">SCORE</small><strong id="score">0</strong>
+        <small data-i18n="hud.combo">COMBO</small><strong id="combo">—</strong>
+        <small data-i18n="hud.lines">LINES</small><strong id="lines">0</strong>
+        <div class="buffs">
+          <span id="buffHammer" class="buff" data-i18n="hud.hammer" data-i18n-title="hud.hammer">槌 +15%</span>
+          <span id="buffShield" class="buff" data-i18n="hud.shield" data-i18n-title="hud.shield">盾 -30%</span>
+        </div>
+      </aside>
+      <div class="boardwrap">
+        <canvas id="board" aria-label="逆重力パズル盤面 9列16行"></canvas>
+        <div id="overlay">
+          <h2 id="overlayTitle" data-i18n="overlay.title">武器を鍛え、討ち倒せ。</h2>
+          <p id="overlayText" data-i18n-html="overlay.body">ブロックは下から上へ。<br>横一列を完成させて武器を鍛え、ボスへ撃ち込め！</p>
+          <button id="start" data-i18n="overlay.start">戦闘開始</button>
+        </div>
+      </div>
+      <aside class="info">
+        <small data-i18n="hud.next">NEXT</small>
+        <div id="next"></div>
+        <small data-i18n="hud.weapon">武器</small>
+        <div class="weaponCard">
+          <b id="weapon">蒼晶槍</b>
+          <span id="weaponMeta">氷・貫通</span>
+          <span id="weaponSpecial">氷晶貫通槍</span>
+        </div>
+        <span id="renderer" class="renderer">Canvas 2D</span>
+      </aside>
+    </section>
+
+    <section class="controls">
+      <div class="swordPad">
+        <button id="left" class="pad" aria-label="左へ移動">◀</button>
+        <button id="launch" class="pad launch" aria-label="一気に上昇"><span>▲</span><small data-i18n="game.launch">発射</small></button>
+        <button id="right" class="pad" aria-label="右へ移動">▶</button>
+      </div>
+      <div class="hint">
+        <b data-i18n="game.hintTitle">ライン完成 → 鍛造 → 攻撃</b>
+        <small data-i18n-html="game.hintSword">剣：長押しで連続移動</small>
+        <small data-i18n="game.hintShield">盾：タップ回転／長押し防御</small>
+        <small data-i18n="game.hintPerfect">攻撃520ms以内の防御はジャスト</small>
+        <button id="restart" class="mini" data-i18n="game.restart">リスタート</button>
+      </div>
+      <button id="shield" aria-label="盾 タップで回転・長押しで防御">
+        <svg viewBox="0 0 100 112" aria-hidden="true">
+          <defs>
+            <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1d4f7d"/><stop offset=".55" stop-color="#0d2a48"/><stop offset="1" stop-color="#071a2e"/>
+            </linearGradient>
+            <linearGradient id="eg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#c9a35a"/><stop offset=".5" stop-color="#fff0c4"/><stop offset="1" stop-color="#8a6524"/>
+            </linearGradient>
+          </defs>
+          <path d="M50 3 95 18 88 68Q78 92 50 107Q22 92 12 68L5 18Z" fill="url(#sg)" stroke="url(#eg)" stroke-width="3.5"/>
+          <path d="M50 12 84 24 78 66Q68 86 50 97Q32 86 22 66L16 24Z" fill="none" stroke="#8fd7ff" stroke-width="1.6" opacity=".8"/>
+          <path d="M50 30A18 18 0 1 0 50 66A18 18 0 1 0 50 30Z" fill="none" stroke="#bfe9ff" stroke-width="4" opacity=".55"/>
+          <path d="M50 30 50 26M50 66 50 70M32 48 28 48M68 48 72 48" stroke="#bfe9ff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+          <text x="50" y="66" text-anchor="middle" fill="#eafcff" font-size="34" font-weight="700">⟳</text>
+        </svg>
+        <small data-i18n="game.turnGuard">回転 / 防御</small>
+      </button>
+    </section>
+
+    <footer>
+      <span data-i18n="footer">NO.001-B • WEAPON FORGE UPDATE</span>
+      <span id="fps">-- fps</span>
+    </footer>
+  </div>
+
+  <!-- ================= OPENING ================= -->
+  <div id="opening" class="screen fullScreen opening">
+    <div class="openInner">
+      <small class="openTag" data-i18n="app.tagline">逆重力武器バトル</small>
+      <h1 class="openLogo">MONBLO<span>!!</span></h1>
+      <p class="openNote" data-i18n="opening.note">ブロックを積んで武器を鍛え、ボスを討て。</p>
+      <div class="openTap" data-i18n="opening.tap">タップしてスタート</div>
+      <div class="openSpark"></div>
+    </div>
+  </div>
+
+  <!-- ================= HOME ================= -->
+  <div id="home" class="screen fullScreen home" hidden>
+    <header class="homeTop">
+      <div>
+        <small data-i18n="app.tagline">逆重力武器バトル</small>
+        <h1>MONBLO<span>!!</span><b id="homeProBadge" class="proBadge" hidden>PRO</b></h1>
+      </div>
+      <button id="homeSettings" class="tool" data-i18n-aria="nav.settings" aria-label="設定">⚙</button>
+    </header>
+    <button id="homeStart" class="bigStart" data-i18n="home.start">ゲームスタート</button>
+    <div class="heroStrip" aria-hidden="true"><canvas id="heroArt" width="320" height="96"></canvas></div>
+    <div class="homeGrid">
+      <button id="homeHowto" class="homeBtn" data-i18n="home.howto">遊び方</button>
+      <button id="homeSettings2" class="homeBtn" data-i18n="home.settings">設定</button>
+      <button id="homePro" class="homeBtn pro" data-i18n="home.pro">プロモード</button>
+      <button id="homeShare" class="homeBtn" data-i18n="home.share">シェア</button>
+    </div>
+    <div class="modeBox">
+      <small data-i18n="home.modes">追加モード</small>
+      <div class="modeRow">
+        <button class="modeCard" data-mode="endless">
+          <span data-i18n="mode.endless">エンドレス</span><b class="lock" data-i18n="mode.locked">PRO限定</b>
+        </button>
+        <button class="modeCard" data-mode="timeattack">
+          <span data-i18n="mode.timeattack">タイムアタック</span><b class="lock" data-i18n="mode.locked">PRO限定</b>
+        </button>
+      </div>
+      <p class="note" data-i18n="home.modesNote">大ボスへの挑戦と追加モードはプロモードで解放。</p>
+    </div>
+    <footer class="homeFoot">
+      <span data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</span>
+      <span>NO.001-B</span>
+    </footer>
+  </div>
+
+  <!-- ================= HOW TO ================= -->
+  <section id="howto" class="screen sheet" hidden>
+    <header class="sheetTop">
+      <button class="back" data-back data-i18n="nav.back">戻る</button>
+      <h2 data-i18n="howto.title">howto.title</h2>
+      <button class="homeLink icon" data-settings data-i18n-aria="nav.settings" aria-label="設定">⚙</button>
+      <button class="homeLink icon" data-home data-i18n-aria="nav.home" aria-label="ホーム">⌂</button>
+    </header>
+    <div class="sheetBody">
+      <p data-i18n="howto.p1">ブロックは下から上へ。横一列を完成させると武器が鍛造され、ボスへ飛んで攻撃します。</p>
+      <p data-i18n="howto.p2">左の剣：左右移動（長押しで連続移動）、刃で一気に上昇。右の盾：タップで回転、長押しで防御。</p>
+      <p data-i18n="howto.p3">敵の攻撃ゲージが満ちる前に盾を長押し。防御開始から520ms以内ならジャスト防御で0ダメージ＋12反撃。</p>
+      <p data-i18n="howto.p4">7種の武器はそれぞれ固有の効果を持ちます。4ライン以上で必殺技演出。同じ武器を揃えるほど攻撃が伸びます。</p>
+      <p data-i18n="howto.p5">小ボス・中ボスは無料。大ボス「紅蓮竜王」と追加モードはプロモードで解放されます。</p>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section id="settings" class="screen sheet" hidden>
+    <header class="sheetTop">
+      <button class="back" data-back data-i18n="nav.back">戻る</button>
+      <h2 data-i18n="settings.title">settings.title</h2>
+      <button class="homeLink icon" data-home data-i18n-aria="nav.home" aria-label="ホーム">⌂</button>
+    </header>
+    <div class="sheetBody settingsBody">
+      <div class="group">
+        <h3 data-i18n="settings.audio">サウンド</h3>
+        <label class="row"><span data-i18n="settings.bgm">BGM</span><input id="bgmOn" type="checkbox" checked></label>
+        <label class="row"><span data-i18n="settings.bgmVol">BGM音量</span><input id="bgmVol" type="range" min="0" max="100" value="55"></label>
+        <label class="row"><span data-i18n="settings.se">効果音</span><input id="seOn" type="checkbox" checked></label>
+        <label class="row"><span data-i18n="settings.seVol">効果音音量</span><input id="seVol" type="range" min="0" max="100" value="70"></label>
+        <label class="row"><span data-i18n="settings.vibrate">バイブレーション</span><input id="vibOn" type="checkbox" checked></label>
+      </div>
+      <div class="group">
+        <h3 data-i18n="settings.fx">戦闘演出</h3>
+        <label class="row"><span data-i18n="settings.fx">戦闘演出</span>
+          <select id="fxMode">
+            <option value="full" data-i18n="settings.fxOn">フル演出</option>
+            <option value="light" data-i18n="settings.fxOff">軽量（演出オフ）</option>
+          </select>
+        </label>
+        <label class="row"><span data-i18n="settings.quality">描画品質</span>
+          <select id="qualityMode">
+            <option value="high" data-i18n="settings.qualityHigh">高（WebGL / DPR2）</option>
+            <option value="low" data-i18n="settings.qualityLow">低（省電力）</option>
+          </select>
+        </label>
+      </div>
+      <div class="group">
+        <h3 data-i18n="settings.lang">言語</h3>
+        <div class="seg" id="langSeg">
+          <button data-lang="ja">日本語</button><button data-lang="en">English</button>
+        </div>
+        <h3 data-i18n="settings.font">文字サイズ</h3>
+        <div class="seg" id="fontSeg">
+          <button data-font="s" data-i18n="settings.fontS">標準</button>
+          <button data-font="l" data-i18n="settings.fontL">大</button>
+          <button data-font="xl" data-i18n="settings.fontXL">特大</button>
+        </div>
+      </div>
+      <div class="group">
+        <button id="openPrivacy" class="homeBtn" data-i18n="settings.privacy">プライバシーポリシー</button>
+        <label class="row"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle" type="checkbox"></label>
+        <p class="note" data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</p>
+        <p class="note" id="audioState" data-i18n="audio.locked">音：未解禁（最初のタップで有効）</p>
+        <p class="note" data-i18n="settings.saved">設定はこの端末に保存されます。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PRIVACY ================= -->
+  <section id="privacy" class="screen sheet" hidden>
+    <header class="sheetTop">
+      <button class="back" data-back data-i18n="nav.back">戻る</button>
+      <h2 data-i18n="privacy.title">privacy.title</h2>
+      <button class="homeLink icon" data-settings data-i18n-aria="nav.settings" aria-label="設定">⚙</button>
+      <button class="homeLink icon" data-home data-i18n-aria="nav.home" aria-label="ホーム">⌂</button>
+    </header>
+    <div class="sheetBody">
+      <p data-i18n="privacy.body">MONBLO!! はゲームの進行状況と設定を端末内（localStorage）にのみ保存します。</p>
+      <p class="note">t.maks.ts@gmail.com</p>
+    </div>
+  </section>
+
+  <!-- ================= PRO ================= -->
+  <section id="pro" class="screen sheet" hidden>
+    <header class="sheetTop">
+      <button class="back" data-back data-i18n="nav.back">戻る</button>
+      <h2 data-i18n="pro.title">pro.title</h2>
+      <button class="homeLink icon" data-settings data-i18n-aria="nav.settings" aria-label="設定">⚙</button>
+      <button class="homeLink icon" data-home data-i18n-aria="nav.home" aria-label="ホーム">⌂</button>
+    </header>
+    <div class="sheetBody proBody">
+      <p class="lead" data-i18n="pro.lead">大ボス「紅蓮竜王」への挑戦権と、追加ゲームモードを解放します。</p>
+      <ul class="freeList"><li data-i18n="pro.free">無料で遊べる範囲</li></ul>
+      <ul class="plusList">
+        <li data-i18n="pro.plus1">紅蓮竜王（大ボス）への挑戦権</li>
+        <li data-i18n="pro.plus2">追加モード枠（エンドレス／タイムアタック）</li>
+        <li data-i18n="pro.plus3">プロモード表示とシェア用バッジ</li>
+      </ul>
+      <button id="proCta" class="bigStart" data-i18n="pro.cta">プロモードを有効にする</button>
+      <p id="proState" class="note"></p>
+      <label class="row"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle2" type="checkbox"></label>
+      <p class="note" data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</p>
+    </div>
+  </section>
+
+  <!-- ================= PRO GATE (in game) ================= -->
+  <div id="proGate" class="modal" hidden>
+    <div class="modalCard">
+      <h2 data-i18n="pro.gateTitle">ここから先はプロモード</h2>
+      <p data-i18n="pro.gateBody">大ボス「紅蓮竜王」はプロモード限定です。</p>
+      <button id="gateContinue" class="bigStart" data-i18n="pro.gateContinue">プロモードで続ける</button>
+      <button id="gateHome" class="mini" data-i18n="pro.gateBack">ホームへ戻る</button>
+    </div>
+  </div>
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+</main>
+<script src="src/data.js"></script>
+<script src="src/i18n.js"></script>
+<script src="src/glyphs.js"></script>
+<script src="src/art.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/render.js"></script>
+<script src="src/monsters.js"></script>
+<script src="src/fx.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/input.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

@@ -1,20 +1,598 @@
-'use strict';const {Game,WEAPONS,BOSSES}=Monblo;const $=id=>document.getElementById(id);const renderer=new BoardRenderer($('board'));$('renderer').textContent=renderer.mode;let running=false,paused=false,sound=true,audio=null,last=0,shieldAt=null,shieldTimer=null,repeat=null,lastStage=-1,noticeUntil=0;const art=window.MONBLO_ART||{};
-const emblems=['M12 2 15 5 13 15 18 15 18 17 13 17 13 22 11 22 11 17 6 17 6 15 11 15 9 5Z','M12 3 21 6 19 15 12 21 5 15 3 6Z M12 7V16 M8 11H16','M4 3H20V10H14V21H10V10H4Z','M12 3V21 M12 5Q22 2 22 11L12 13 M12 5L7 5 7 12 12 13','M7 21 16 8Q20 2 13 3L9 7 12 9 5 19Z','M4 19 15 19 9 12 20 12 12 3 11 9 4 9 10 16Z','M14 2 4 14H11L9 22 21 9H14Z'];
-function emblemSVG(id){return `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="${emblems[id]}" fill="${WEAPONS[id].color}" stroke="#fff4cc" stroke-width=".8" stroke-linejoin="round"/></svg>`;}
-function drawEmblems(){const c=$('emblems'),w=renderer.canvas.width,h=renderer.canvas.height;if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const ctx=c.getContext('2d');ctx.clearRect(0,0,w,h);const cw=w/game.width,ch=h/game.height;function mark(x,y,id){ctx.save();ctx.translate((x+.23)*cw,(y+.23)*ch);ctx.scale(cw*.54/24,ch*.54/24);const path=new Path2D(emblems[id]);ctx.fillStyle='#172a3b';ctx.globalAlpha=.78;ctx.fill(path);ctx.strokeStyle='#f3e9cb';ctx.lineWidth=.9;ctx.stroke(path);ctx.restore();}game.board.forEach((row,y)=>row.forEach((id,x)=>{if(id>=0)mark(x,y,id);}));if(game.status==='playing')game.piece.shape.forEach(([x,y])=>mark(game.piece.x+x,game.piece.y+y,game.piece.id));}
-function activateAudio(){if(!sound)return;try{audio||=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch{}}
-function tone(freq,d=.12,type='triangle',vol=.08,end=freq*.5){if(!sound||!audio)return;try{const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,end),t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d);}catch{}}
-function buzz(pattern){try{navigator.vibrate?.(pattern);}catch{}}
-function flash(el,cls){el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),180);}
-function note(s){$('warn').textContent=s;noticeUntil=performance.now()+1400;}
-function effect(e){if(e.type==='rotate')tone(440,.08,'triangle',.05,620);if(e.type==='lock')tone(160,.09,'triangle',.035,70);if(e.type==='guard')tone(630,.13,'triangle',.06,330);if(e.type==='attack'){const f=document.createElement('div');f.className='strike';f.innerHTML=emblemSVG(e.weapon??0);const y=e.clearRows?.length?Math.min(...e.clearRows)/game.height*100:15;f.style.setProperty('--strike-y',y+'%');const target=$('arena').getBoundingClientRect(),origin=$('fx').getBoundingClientRect();f.style.setProperty('--travel',(target.top+target.height*.55-origin.top-origin.height*y/100-38)+'px');$('fx').append(f);setTimeout(()=>{f.remove();flash($('bossArt'),'hit');const d=document.createElement('div');d.className='damage';d.textContent=`−${e.damage}`;$('arena').append(d);setTimeout(()=>d.remove(),850);},420);tone(780,.32,'sawtooth',.065,80);tone(80,.4,'sine',.14,32);buzz(e.n>=4?[35,30,90]:[25]);note(e.counter?'ジャスト防御！ 反撃':`${e.n} LINE • ${WEAPONS[e.weapon].name} ${e.combo>1?'×'+e.combo:''}`);}if(e.type==='enemy'){flash($('app'),e.guard?'guarded':'hurt');tone(e.guard?660:100,.32,'triangle',.13,40);buzz(e.guard?20:[40,30,40]);note(e.perfect?'ジャスト防御！':e.guard?'盾で防御！':'敵の攻撃 −'+e.damage);}if(e.type==='nextBoss'){tone(380,.45,'triangle',.1,850);note('次のボスが出現！');}if(e.type==='won'||e.type==='lost'){running=false;paused=false;releaseControls();overlay(e.type==='won'?'全ボス討伐！':'戦闘終了',e.type==='won'?`最終スコア ${game.score}`:`${e.reason==='hp'?'HPが尽きました':'武器の出現スペースがなくなりました'}。 スコア ${game.score}`,'再挑戦');}}
-const game=new Game({onEvent:effect});function overlay(title,text,button){$('overlayTitle').textContent=title;$('overlayText').textContent=text;$('start').textContent=button;$('overlay').hidden=false;}
-function start(){activateAudio();releaseControls();if(!paused)game.reset();paused=false;running=true;last=performance.now();$('overlay').hidden=true;$('pause').textContent='Ⅱ';note('武器は下から上へ！');render();}
-function pause(){if(!running)return;releaseControls();running=false;paused=true;$('pause').textContent='▶';overlay('一時停止','戦闘と上昇を停止しました。','再開');}
-function releaseControls(){clearInterval(repeat);repeat=null;clearTimeout(shieldTimer);shieldTimer=null;shieldAt=null;game.setGuard(false);$('shield').classList.remove('active');}
-function render(){renderer.draw(game);drawEmblems();const b=game.boss;if(lastStage!==game.bossIndex){lastStage=game.bossIndex;$('bossArt').src=art[b.asset]||`assets/${b.asset}.webp`;}$('rank').textContent=b.rank;$('bossName').textContent=b.name;$('bossHP').textContent=`HP ${game.bossHP}/${b.hp}`;$('bossBar').style.width=`${game.bossHP/b.hp*100}%`;$('playerHP').textContent=game.playerHP;$('playerBar').style.width=game.playerHP+'%';$('stage').textContent=game.level+' / 3';$('score').textContent=game.score;$('combo').textContent=game.combo?'×'+game.combo:'—';$('lines').textContent=game.lines;$('enemyBar').style.width=Math.min(100,game.attackClock/b.interval*100)+'%';if(performance.now()>noticeUntil)$('warn').textContent=game.attackClock>b.interval-1800?'⚠ 敵の攻撃が近い！':'';$('weapon').textContent=WEAPONS[game.piece.id].name;const key=game.queue.slice(0,3).join(',');if($('next').dataset.key!==key){$('next').dataset.key=key;$('next').replaceChildren(...game.queue.slice(0,3).map(id=>{const w=WEAPONS[id],d=document.createElement('div');d.className='preview';d.title=w.name;for(const [x,y] of w.shape){let i=document.createElement('i');i.style.gridColumn=x+1;i.style.gridRow=y+1;i.style.background=w.color;d.append(i);}return d;}));}}
-function loop(now){const dt=Math.min(80,now-(last||now));last=now;if(running){game.tick(dt);render();}requestAnimationFrame(loop);}requestAnimationFrame(loop);render();
-$('start').onclick=start;$('restart').onclick=()=>{paused=false;start();};$('pause').onclick=()=>{if(paused)start();else pause();};$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪ ON':'♪ OFF';activateAudio();};
-function hold(id,fn){const el=$(id);el.addEventListener('pointerdown',e=>{if(!running)return;e.preventDefault();el.setPointerCapture(e.pointerId);fn();clearInterval(repeat);repeat=setInterval(fn,115);});for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,()=>{clearInterval(repeat);repeat=null;});el.addEventListener('click',e=>{if(e.detail===0&&running)fn();});}
-hold('left',()=>game.move(-1));hold('right',()=>game.move(1));$('launch').onclick=()=>{if(running)game.launch();};$('shield').addEventListener('pointerdown',e=>{if(!running)return;e.preventDefault();$('shield').setPointerCapture(e.pointerId);shieldAt=performance.now();shieldTimer=setTimeout(()=>{if(shieldAt!==null&&running){game.setGuard(true);$('shield').classList.add('active');}},180);});function shieldEnd(cancel){if(shieldAt===null)return;clearTimeout(shieldTimer);if(!cancel&&running&&!game.guard&&performance.now()-shieldAt<180)game.turn();shieldAt=null;game.setGuard(false);$('shield').classList.remove('active');}for(const name of ['pointerup','pointercancel','lostpointercapture'])$('shield').addEventListener(name,()=>shieldEnd(name!=='pointerup'));$('shield').addEventListener('click',e=>{if(e.detail===0&&running)game.turn();});
-window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(paused)start();else pause();return;}if(!running)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyX','KeyZ'].includes(e.code))e.preventDefault();if(e.code==='ArrowLeft')game.move(-1);if(e.code==='ArrowRight')game.move(1);if(e.code==='ArrowUp'||e.code==='Space'){if(!e.repeat)game.launch();}if(e.code==='ArrowDown'||e.code==='KeyX'){if(!e.repeat)game.turn();}if(e.code==='KeyZ'&&!e.repeat){game.setGuard(true);$('shield').classList.add('active');}});window.addEventListener('keyup',e=>{if(e.code==='KeyZ'){game.setGuard(false);$('shield').classList.remove('active');}});window.addEventListener('blur',()=>{if(running)pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pause();});window.addEventListener('resize',()=>render());
+'use strict';
+/* MONBLO!! No.001-B — app shell.
+   Screens: opening -> home -> game, with sheets for how-to / settings /
+   privacy / Pro and a Pro gate before the great boss. The engine owns game
+   state; this file only reacts to events and drives visuals, audio and screens. */
+(function () {
+  const { Game, WEAPONS, BOSSES } = Monblo;
+  const D = MonbloData;
+  const L = MonbloI18N;
+  const $ = (id) => document.getElementById(id);
+  const ART = window.MONBLO_ART || {};
+  const artSrc = (b) => ART[b.asset] || ('assets/' + b.asset + '-hi.webp');
+  const CONTACT = 't.maks.ts@gmail.com';
+
+  // ---------- settings ----------
+  const DEFAULTS = {
+    muted: false, volume: .7, bgm: true, bgmVol: .55, se: true, seVol: .7,
+    vibrate: true, effects: true, quality: 1, lang: 'ja', font: 's', pro: false
+  };
+  let settings = { ...DEFAULTS };
+  try { Object.assign(settings, JSON.parse(localStorage.getItem('monblo.no001b.settings') || '{}')); } catch (e) { /* ignore */ }
+  if (/[#&?]pro=1/.test(location.hash)) settings.pro = true;
+  const saveSettings = () => { try { localStorage.setItem('monblo.no001b.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } };
+
+  // ---------- systems ----------
+  const game = new Game({ onEvent: onEvent });
+  const renderer = new BoardRenderer($('board'), document.querySelector('.boardwrap'), { quality: settings.quality });
+  const boss = new BossRenderer($('bossCv'), { quality: settings.quality });
+  const fx = new FX($('fx'), { quality: settings.quality });
+  const sound = new MonbloSound.Sound({ muted: settings.muted, volume: settings.volume });
+  const controls = new MonbloControls.Controls(game, {
+    enabled: () => running && !paused && game.status === 'playing' && current === 'game',
+    onGuard: (on) => { if (on) { toast(L.t('toast.near'), 800); } },
+    onTap: (kind) => { if (kind === 'launch') MonbloSound.Haptics.pulse(settings.vibrate ? 8 : 0); }
+  });
+
+  let current = 'opening';
+  let sheetFrom = 'home';
+  let wasRunning = false;
+  let running = false, paused = false, last = 0, bossReady = -1;
+  let pendingClear = null, lastRoar = 0, toastUntil = 0, gateShown = false;
+  const frameTimes = [];
+  let fpsFrames = 0, fpsAt = performance.now(), fps = 0;
+  const hudCache = {};
+  let pro = !!settings.pro;
+
+  window.game = game;
+  window.MONBLO = {
+    game, renderer, boss, fx, sound, get screen() { return current; },
+    get pro() { return pro; }, setPro, ui: { show, openSheet, closeSheet, start, pause, restart, home, share },
+    settings: () => ({ ...settings }), version: 'no001b'
+  };
+
+  // ---------- helpers ----------
+  function fmt(n) { return n.toLocaleString(settings.lang === 'en' ? 'en-US' : 'ja-JP'); }
+  function setText(id, v) { const el = $(id); if (!el) return; if (hudCache[id] !== v) { hudCache[id] = v; el.textContent = v; } }
+  function toast(msg, ms = 1500) { $('warn').textContent = msg; toastUntil = performance.now() + ms; }
+  function stateLabel(name) { return L.t('state.' + name); }
+  function setBossState(name) { const el = $('bossState'); el.className = 'state ' + name; el.textContent = stateLabel(name); }
+
+  // ---------- screens ----------
+  const SCREENS = ['opening', 'home', 'game', 'howto', 'settings', 'privacy', 'pro'];
+  const screenEl = (name) => $(name === 'game' ? 'gameScreen' : name);
+  function show(name) {
+    if (!SCREENS.includes(name)) return;
+    current = name;
+    for (const s of SCREENS) { const el = screenEl(s); if (el) el.hidden = s !== name; }
+    $('proGate').hidden = true;
+    if (name === 'game') { layoutBoard(); renderer.resize(); boss.draw(performance.now(), 16); }
+    if (name !== 'game') { running = false; controls.releaseAll(); }
+  }
+  function openSheet(name) {
+    sheetFrom = current;
+    wasRunning = running;
+    running = false;
+    controls.releaseAll();
+    show(name);
+  }
+  function closeSheet() {
+    const back = sheetFrom || 'home';
+    show(back);
+    if (back === 'game' && wasRunning) resume();
+  }
+  function home() {
+    running = false; paused = false;
+    controls.releaseAll();
+    sound.stopBgm();
+    show('home');
+  }
+
+  // ---------- Pro ----------
+  function setPro(v) {
+    pro = !!v;
+    settings.pro = pro; saveSettings();
+    $('proToggle').checked = pro;
+    $('proToggle2').checked = pro;
+    $('homeProBadge').hidden = !pro;
+    $('proState').textContent = pro ? L.t('pro.active') : L.t('home.modesNote');
+    document.querySelectorAll('.modeCard').forEach((c) => {
+      c.classList.toggle('unlocked', pro);
+      const lock = c.querySelector('.lock');
+      if (lock) lock.textContent = pro ? L.t('pro.active') : L.t('mode.locked');
+    });
+    $('proCta').disabled = pro;
+    $('proCta').style.opacity = pro ? .55 : 1;
+  }
+
+  // ---------- HUD ----------
+  function updateHud(now) {
+    const b = game.boss;
+    if (bossReady !== game.bossIndex) {
+      bossReady = game.bossIndex;
+      $('bossName').textContent = L.boss(b);
+      $('rank').textContent = L.rank(b);
+    }
+    setText('bossHP', `HP ${game.bossHP}/${b.hp}`);
+    setText('playerHP', String(game.playerHP));
+    setText('stage', `${game.level} / 3`);
+    setText('score', fmt(game.score));
+    setText('combo', game.combo ? '×' + game.combo : '—');
+    setText('lines', String(game.lines));
+    $('bossBar').style.width = `${(game.bossHP / b.hp) * 100}%`;
+    $('playerBar').style.width = game.playerHP + '%';
+    $('enemyBar').style.width = Math.min(100, (game.attackClock / b.interval) * 100) + '%';
+    if (game.piece) {
+      const w = WEAPONS[game.piece.id];
+      setText('weapon', L.weapon(w));
+      setText('weaponMeta', `${L.element(w)}・${L.role(w)} ×${w.mult.toFixed(2)}`);
+      setText('weaponSpecial', L.t('weapon.special', { name: L.special(w) }));
+    }
+    $('buffHammer').classList.toggle('on', game.buffs.hammer > 0);
+    $('buffShield').classList.toggle('on', game.buffs.shield > 0);
+    if (now > toastUntil) {
+      const near = game.attackClock > b.interval - 2200 && game.status === 'playing' && running;
+      $('warn').textContent = near ? L.t('toast.near') : '';
+    }
+    $('renderer').textContent = renderer.mode;
+  }
+
+  function drawMini(cv, id) {
+    const wp = WEAPONS[id];
+    const dpr = 2, S = 40;
+    cv.width = S * dpr; cv.height = S * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, S, S);
+    const cells = wp.shape;
+    const mx = Math.max(...cells.map(c => c[0])) + 1, my = Math.max(...cells.map(c => c[1])) + 1;
+    const cs = Math.min(12, 32 / Math.max(mx, my));
+    const ox = (S - mx * cs) / 2, oy = (S - my * cs) / 2;
+    for (const [x, y] of cells) {
+      const g = ctx.createLinearGradient(0, oy + y * cs, 0, oy + (y + 1) * cs);
+      g.addColorStop(0, wp.color); g.addColorStop(1, '#16232f');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      const rr = 2.5, px = ox + x * cs + .6, py = oy + y * cs + .6, ww = cs - 1.2, hh = cs - 1.2;
+      ctx.moveTo(px + rr, py); ctx.arcTo(px + ww, py, px + ww, py + hh, rr);
+      ctx.arcTo(px + ww, py + hh, px, py + hh, rr); ctx.arcTo(px, py + hh, px, py, rr);
+      ctx.arcTo(px, py, px + ww, py, rr); ctx.closePath(); ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(S / 2 - cs * .55, S / 2 - cs * .6);
+    ctx.scale(cs * 1.15 / 24, cs * 1.15 / 24);
+    MonbloGlyph.drawPath(ctx, id, { fill: 'rgba(255,255,255,.95)', stroke: 'rgba(8,16,24,.9)', lineWidth: 1.4 });
+    ctx.restore();
+  }
+
+  function drawHero() {
+    const cv = $('heroArt');
+    if (!cv) return;
+    const dpr = 2, W = 320, H = 96;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const n = WEAPONS.length, gap = W / (n + 1);
+    WEAPONS.forEach((w, i) => {
+      const x = gap * (i + 1), y = 34;
+      const g = ctx.createRadialGradient(x, y, 2, x, y, 26);
+      g.addColorStop(0, w.color + 'aa'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
+      ctx.save();
+      ctx.translate(x - 15, y - 17);
+      ctx.scale(30 / 24, 30 / 24);
+      MonbloGlyph.drawPath(ctx, i, { fill: w.color, stroke: '#eaf9ff', lineWidth: 1.1 });
+      ctx.restore();
+    });
+    ctx.fillStyle = 'rgba(190,230,250,.85)';
+    ctx.font = '700 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('7 WEAPONS  ·  3 BOSSES  ·  9 × 16', W / 2, 78);
+    if (pro) {
+      ctx.fillStyle = '#ffd479';
+      ctx.font = '900 9px system-ui, sans-serif';
+      ctx.fillText('PRO MODE', W / 2, 90);
+    }
+  }
+
+  function renderNext() {
+    const key = game.queue.slice(0, 3).join(',') + '|' + settings.lang;
+    const box = $('next');
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.replaceChildren(...game.queue.slice(0, 3).map((id) => {
+      const row = document.createElement('div');
+      row.className = 'nextRow';
+      const cv = document.createElement('canvas');
+      drawMini(cv, id);
+      const sp = document.createElement('span');
+      sp.textContent = L.weapon(WEAPONS[id]);
+      row.append(cv, sp);
+      return row;
+    }));
+  }
+
+  // ---------- boss stage ----------
+  function bossPoint() {
+    const r = $('bossCv').getBoundingClientRect();
+    return { x: r.left + r.width * .5, y: r.top + r.height * .48 };
+  }
+  function showBoss(index, animateIn = true) {
+    const b = BOSSES[index];
+    boss.setBoss(b, artSrc(b));
+    boss.setState('idle');
+    if (animateIn) {
+      $('bossCv').style.transition = 'none';
+      $('bossCv').style.opacity = '0';
+      requestAnimationFrame(() => {
+        $('bossCv').style.transition = 'opacity .5s ease';
+        $('bossCv').style.opacity = '1';
+      });
+    }
+    $('bossName').textContent = L.boss(b);
+    $('rank').textContent = L.rank(b);
+    setBossState('idle');
+  }
+
+  // ---------- engine events ----------
+  function onEvent(e) {
+    switch (e.type) {
+      case 'clear': {
+        const cells = e.cells.map((c) => {
+          const r = renderer.cellRect(game, c.x, c.y);
+          return { x: r.x + r.w / 2, y: r.y + r.h / 2, id: c.id };
+        });
+        pendingClear = { weapon: e.weapon, special: e.special, cells };
+        break;
+      }
+      case 'attack': {
+        const target = bossPoint();
+        if (pendingClear) {
+          const pc = pendingClear; pendingClear = null;
+          const w = WEAPONS[e.weapon];
+          fx.forge({
+            cells: pc.cells, weapon: e.weapon, hits: e.hits || [e.damage], special: pc.special, target,
+            onStage: (stage) => {
+              if (stage === 'forge') sound.forge(e.weapon);
+              if (stage === 'launch') sound.launch(e.weapon);
+            },
+            onImpact: () => {
+              sound.impact(e.weapon, !!pc.special);
+              MonbloSound.Haptics.pulse(settings.vibrate ? (pc.special ? [26, 30, 60] : [18]) : 0);
+              boss.hit(pc.special ? 1.5 : 1);
+              if (pc.special || e.damage >= 95) setBossState('stagger');
+              else setBossState('hit');
+              $('arena').classList.remove('shake'); void $('arena').offsetWidth; $('arena').classList.add('shake');
+              toast(L.t('toast.line', { n: e.n, name: L.weapon(w), special: L.special(w) }), 1600);
+            }
+          });
+        } else if (e.counter) {
+          fx.damage(target.x, target.y + 34, e.damage, '#bff6ff', 0, false);
+          fx.burst(target.x, target.y, { color: '#cfefff', count: 12, speed: 160, life: 380, size: 2.4 });
+        }
+        break;
+      }
+      case 'enemy': {
+        boss.setState('attack');
+        setBossState('attack');
+        $('app').classList.remove('hurt'); void $('app').offsetWidth; $('app').classList.add('hurt');
+        if (e.perfect) {
+          sound.perfect(); toast((settings.lang === 'en' ? 'PERFECT GUARD! counter ' : 'ジャスト防御！ 反撃 ') + D.PERFECT_COUNTER, 1500);
+          MonbloSound.Haptics.pulse(settings.vibrate ? [10, 20, 30] : 0);
+        } else if (e.guard) {
+          sound.guard(); toast((settings.lang === 'en' ? 'Guarded ' : '盾で防御 ') + '−' + e.damage, 1400);
+        } else {
+          sound.hurt(); toast((settings.lang === 'en' ? 'Hit ' : '被弾 ') + '−' + e.damage, 1400);
+          MonbloSound.Haptics.pulse(settings.vibrate ? [40, 30, 40] : 0);
+        }
+        break;
+      }
+      case 'defeat': {
+        boss.setState('defeat');
+        setBossState('defeat');
+        sound.defeat();
+        if (game.bossIndex < BOSSES.length - 1) setTimeout(() => { if (game.status === 'playing') showBoss(game.bossIndex); }, 1250);
+        break;
+      }
+      case 'nextBoss': {
+        if (game.bossIndex === 2 && !pro) { showProGate(); break; }
+        toast(settings.lang === 'en' ? 'Next boss!' : '次のボスが出現！', 1600);
+        setBossState('idle');
+        break;
+      }
+      case 'guard': if (e.active) sound.guard(); break;
+      case 'buff': {
+        if (e.granted) {
+          sound.buff();
+          toast(e.granted === 'hammer' ? L.t('toast.buffHammer') : L.t('toast.buffShield'), 1500);
+        }
+        break;
+      }
+      case 'rotate': sound.rotate(); break;
+      case 'lock': sound.lock(); break;
+      case 'won': endGame(true); break;
+      case 'lost': endGame(false, e.reason); break;
+      case 'reset': break;
+    }
+  }
+
+  // Pro gate: the game stops exactly at the great boss and offers Pro.
+  function showProGate() {
+    gateShown = true;
+    running = false; paused = true;
+    controls.releaseAll();
+    $('proGate').hidden = false;
+    toast(L.t('toast.gate'), 2000);
+  }
+  function gateContinue() {
+    setPro(true);
+    $('proGate').hidden = true;
+    resume();
+  }
+
+  function endGame(won, reason) {
+    running = false; paused = false;
+    controls.releaseAll();
+    $('bossState').textContent = won ? stateLabel('won') : stateLabel('lost');
+    setTimeout(() => {
+      $('overlayTitle').textContent = won ? L.t('overlay.winTitle') : L.t('overlay.loseTitle');
+      $('overlayText').textContent = won
+        ? (settings.lang === 'en' ? `Final score ${fmt(game.score)} / ${game.lines} lines` : `最終スコア ${fmt(game.score)} ／ ${game.lines} ライン`)
+        : `${reason === 'hp' ? L.t('overlay.loseHp') : L.t('overlay.loseSpawn')}。 ${settings.lang === 'en' ? 'Score' : 'スコア'} ${fmt(game.score)}`;
+      $('start').textContent = L.t('overlay.retry');
+      $('overlay').hidden = false;
+      if (won) sound.win(); else sound.lose();
+    }, 900);
+  }
+
+  // ---------- loop ----------
+  function layoutBoard() {
+    const wrap = document.querySelector('.boardwrap');
+    if (!wrap) return;
+    const r = wrap.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const availW = Math.max(60, r.width - 6), availH = Math.max(100, r.height - 6);
+    let h = availH, w = h * 9 / 16;
+    if (w > availW) { w = availW; h = w * 16 / 9; }
+    $('board').style.width = Math.round(w) + 'px';
+    $('board').style.height = Math.round(h) + 'px';
+  }
+
+  function loop(now) {
+    const dt = Math.min(90, now - (last || now));
+    last = now;
+    const playing = current === 'game';
+    if (playing && running && !paused && game.status === 'playing') {
+      game.tick(dt);
+      if (now - lastRoar > 6200 && boss.state === 'idle') {
+        lastRoar = now;
+        boss.setState('roar');
+        setBossState('roar');
+        sound.roar(game.bossIndex);
+        setTimeout(() => { if (boss.state === 'roar' && game.status === 'playing') setBossState('idle'); }, 1200);
+      }
+    }
+    if (playing) {
+      renderer.draw(game, now);
+      if (game.piece) renderNext();
+      boss.draw(now, dt);
+      fx.ambient(['ice', 'lava', 'flame'][game.bossIndex] || 'ice', dt);
+      updateHud(now);
+    } else {
+      // keep the opening/home cheap: no canvas work
+    }
+    if (current === 'game' || current === 'opening' || current === 'home') {
+      fx.update(now, dt);
+      fx.draw(now);
+    }
+    frameTimes.push(dt); if (frameTimes.length > 600) frameTimes.shift();
+    fpsFrames++;
+    if (now - fpsAt > 500) {
+      fps = Math.round((fpsFrames * 1000) / (now - fpsAt));
+      fpsFrames = 0; fpsAt = now;
+      if (playing) $('fps').textContent = fps + ' fps';
+      window.__MONBLO_FPS = fps;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- start / pause / restart ----------
+  function start() {
+    sound.unlock();
+    sound.startBgm(game.bossIndex);
+    controls.releaseAll();
+    if (!paused) {
+      game.reset();
+      fx.effects.length = 0;
+      fx.particles.forEach(p => fx.pool.push(p)); fx.particles.length = 0;
+      showBoss(0);
+      lastRoar = 0; pendingClear = null; gateShown = false;
+    }
+    paused = false; running = true;
+    show('game');
+    $('overlay').hidden = true;
+    $('pause').textContent = 'Ⅱ';
+    last = performance.now();
+    layoutBoard();
+    renderer.draw(game, last);
+    toast(L.t('toast.start'), 1400);
+  }
+  function resume() {
+    paused = false; running = true;
+    show('game');
+    $('overlay').hidden = true;
+    $('pause').textContent = 'Ⅱ';
+    last = performance.now();
+    sound.startBgm(game.bossIndex);
+  }
+  function pause() {
+    if (!running) return;
+    running = false; paused = true;
+    controls.releaseAll();
+    $('pause').textContent = '▶';
+    $('overlayTitle').textContent = L.t('overlay.pauseTitle');
+    $('overlayText').textContent = L.t('overlay.pauseBody');
+    $('start').textContent = L.t('overlay.resume');
+    $('overlay').hidden = false;
+    sound.stopBgm();
+  }
+  function restart() {
+    sound.unlock();
+    paused = false;
+    game.reset();
+    showBoss(0);
+    running = true;
+    show('game');
+    $('overlay').hidden = true;
+    $('pause').textContent = 'Ⅱ';
+    last = performance.now();
+    fx.effects.length = 0;
+    sound.startBgm(0);
+    toast(L.t('toast.start'), 1200);
+  }
+
+  // ---------- share ----------
+  async function share() {
+    const data = {
+      title: 'MONBLO!!',
+      text: L.t('share.text') + (pro ? ' [PRO]' : ''),
+      url: location.href.split('#')[0]
+    };
+    try {
+      if (navigator.share) { await navigator.share(data); return true; }
+    } catch (err) { if (err && err.name === 'AbortError') return false; }
+    try {
+      await navigator.clipboard.writeText(data.text + ' ' + data.url);
+      toast(L.t('share.copied'), 1800);
+      return true;
+    } catch (err) { /* fall through */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = data.text + ' ' + data.url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      toast(L.t('share.copied'), 1800);
+      return true;
+    } catch (err) { toast(L.t('share.failed'), 2200); return false; }
+  }
+
+  // ---------- settings application ----------
+  function applySettings() {
+    L.setLang(settings.lang);
+    L.apply(document);
+    $('app').classList.remove('fs-l', 'fs-xl');
+    if (settings.font === 'l') $('app').classList.add('fs-l');
+    if (settings.font === 'xl') $('app').classList.add('fs-xl');
+    document.querySelectorAll('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === settings.lang));
+    document.querySelectorAll('#fontSeg button').forEach(b => b.classList.toggle('on', b.dataset.font === settings.font));
+    drawHero();
+    renderer.setQuality(settings.quality);
+    boss.quality = settings.quality;
+    fx.setQuality(settings.quality);
+    fx.setEffects(settings.effects);
+    sound.setMuted(settings.muted);
+    sound.setVolume(settings.volume);
+    sound.setBgmEnabled(settings.bgm);
+    sound.setBgmVolume(settings.bgmVol);
+    sound.setSeEnabled(settings.se);
+    sound.setSeVolume(settings.seVol);
+    MonbloSound.Haptics.enabled = settings.vibrate;
+    $('bgmOn').checked = settings.bgm;
+    $('bgmVol').value = Math.round(settings.bgmVol * 100);
+    $('seOn').checked = settings.se;
+    $('seVol').value = Math.round(settings.seVol * 100);
+    $('vibOn').checked = settings.vibrate;
+    $('fxMode').value = settings.effects ? 'full' : 'light';
+    $('qualityMode').value = settings.quality ? 'high' : 'low';
+    $('sound').innerHTML = settings.muted || !settings.se ? '♪<b>OFF</b>' : '♪<b>ON</b>';
+    setPro(settings.pro);
+    saveSettings();
+    updateAudioNote();
+  }
+
+  function updateAudioNote() {
+    const el = $('audioState');
+    if (!el) return;
+    const st = sound.unlocked ? (sound.ctx && sound.ctx.state) : 'locked';
+    el.textContent = L.t(st === 'locked' ? 'audio.locked' : (settings.muted ? 'audio.muted' : 'audio.on'))
+      + ` / BGM ${settings.bgm ? 'ON' : 'OFF'} / SE ${settings.se ? 'ON' : 'OFF'} / Vibration ${MonbloSound.Haptics.supported ? 'API' : 'n/a'}`;
+  }
+
+  // ---------- wiring ----------
+  $('opening').addEventListener('pointerdown', () => { sound.unlock(); sound.ui(); show('home'); });
+  $('opening').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') show('home'); });
+  $('homeStart').onclick = () => { sound.unlock(); sound.ui(); start(); };
+  $('homeHowto').onclick = () => { sound.ui(); openSheet('howto'); };
+  $('homeSettings').onclick = () => { sound.ui(); openSheet('settings'); };
+  $('homeSettings2').onclick = () => { sound.ui(); openSheet('settings'); };
+  $('homePro').onclick = () => { sound.ui(); openSheet('pro'); };
+  $('homeShare').onclick = () => { sound.ui(); share(); };
+  document.querySelectorAll('.modeCard').forEach((c) => {
+    c.onclick = () => {
+      sound.ui();
+      if (!pro) openSheet('pro');
+      else toast(L.t('pro.modeSoon'), 2200);
+    };
+  });
+  document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { sound.ui(); closeSheet(); }; });
+  document.querySelectorAll('[data-home]').forEach((b) => { b.onclick = () => { sound.ui(); home(); }; });
+  document.querySelectorAll('[data-settings]').forEach((b) => { b.onclick = () => { sound.ui(); openSheet('settings'); }; });
+  $('openPrivacy').onclick = () => { sound.ui(); openSheet('privacy'); };
+  $('proCta').onclick = () => { sound.ui(); setPro(true); sound.buff(); };
+  $('proToggle').onchange = (e) => setPro(e.target.checked);
+  $('proToggle2').onchange = (e) => setPro(e.target.checked);
+  $('gateContinue').onclick = () => { setPro(true); $('proGate').hidden = true; resume(); };
+  $('gateHome').onclick = () => { $('proGate').hidden = true; home(); };
+
+  $('bgmOn').onchange = (e) => { settings.bgm = e.target.checked; sound.setBgmEnabled(settings.bgm); if (settings.bgm) sound.startBgm(game.bossIndex); else sound.stopBgm(); saveSettings(); updateAudioNote(); };
+  $('bgmVol').oninput = (e) => { settings.bgmVol = e.target.value / 100; sound.setBgmVolume(settings.bgmVol); saveSettings(); };
+  $('seOn').onchange = (e) => { settings.se = e.target.checked; sound.setSeEnabled(settings.se); $('sound').innerHTML = settings.se ? '♪<b>ON</b>' : '♪<b>OFF</b>'; saveSettings(); updateAudioNote(); };
+  $('seVol').oninput = (e) => { settings.seVol = e.target.value / 100; sound.setSeVolume(settings.seVol); saveSettings(); };
+  $('vibOn').onchange = (e) => { settings.vibrate = e.target.checked; MonbloSound.Haptics.enabled = settings.vibrate; saveSettings(); updateAudioNote(); };
+  $('fxMode').onchange = (e) => { settings.effects = e.target.value === 'full'; fx.setEffects(settings.effects); saveSettings(); };
+  $('qualityMode').onchange = (e) => {
+    settings.quality = e.target.value === 'high' ? 1 : 0;
+    renderer.setQuality(settings.quality); boss.quality = settings.quality; fx.setQuality(settings.quality); saveSettings();
+  };
+  document.querySelectorAll('#langSeg button').forEach((b) => {
+    b.onclick = () => { settings.lang = b.dataset.lang; L.setLang(settings.lang); applySettings(); hudCache.bossHP = null; bossReady = -1; renderNext(); };
+  });
+  document.querySelectorAll('#fontSeg button').forEach((b) => {
+    b.onclick = () => { settings.font = b.dataset.font; applySettings(); setTimeout(layoutBoard, 30); };
+  });
+
+  $('start').onclick = () => start();
+  $('pause').onclick = () => { if (paused) start(); else pause(); };
+  $('restart').onclick = () => { sound.ui(); restart(); };
+  $('homeBtn').onclick = () => { sound.ui(); if (running) pause(); home(); };
+  $('settingsBtn').onclick = () => { sound.ui(); openSheet('settings'); };
+  $('sound').onclick = () => {
+    settings.muted = !settings.muted;
+    sound.setMuted(settings.muted); saveSettings();
+    $('sound').innerHTML = settings.muted ? '♪<b>OFF</b>' : '♪<b>ON</b>';
+    if (!settings.muted) { sound.unlock(); sound.ui(); }
+    updateAudioNote();
+  };
+
+  window.addEventListener('blur', () => { if (running) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running) pause(); });
+  window.addEventListener('resize', () => { fx.resize(); layoutBoard(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => { fx.resize(); layoutBoard(); }, 120));
+  if (window.ResizeObserver) new ResizeObserver(() => layoutBoard()).observe(document.querySelector('.boardwrap'));
+  window.addEventListener('hashchange', () => { if (/pro=1/.test(location.hash)) setPro(true); });
+  const unlock = () => { sound.unlock(); sound.startBgm(current === 'game' ? game.bossIndex : 0); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock);
+
+  // ---------- boot ----------
+  applySettings();
+  for (const b of BOSSES) { const im = new Image(); im.src = artSrc(b); }
+  showBoss(0, false);
+  show('opening');
+  layoutBoard();
+  renderer.draw(game, 0);
+  renderNext();
+  drawHero();
+  updateHud(performance.now());
+  requestAnimationFrame(loop);
+})();

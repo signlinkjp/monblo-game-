@@ -1,11 +1,339 @@
-(function(root){'use strict';
-const {WEAPONS}=root.Monblo;
-function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);}
-class BoardRenderer{
- constructor(canvas){this.canvas=canvas;this.mode='Canvas 2D';try{const gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});if(gl){this.gl=gl;this.init();this.mode='WebGL GPU';}}catch(e){console.warn(e);this.gl=null;}if(!this.gl){this.canvas=canvas.cloneNode();canvas.replaceWith(this.canvas);this.ctx=this.canvas.getContext('2d');}}
- init(){const g=this.gl;const compile=(type,src)=>{let s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));return s;};const p=g.createProgram();g.attachShader(p,compile(g.VERTEX_SHADER,'attribute vec2 pos; attribute vec2 uv; attribute vec4 col; varying vec2 v; varying vec4 c; void main(){gl_Position=vec4(pos,0.,1.); v=uv;c=col;}'));g.attachShader(p,compile(g.FRAGMENT_SHADER,'precision mediump float; varying vec2 v; varying vec4 c; void main(){float e=min(min(v.x,v.y),min(1.-v.x,1.-v.y));float b=smoothstep(0.,.12,e);float l=.65+.35*(1.-v.y)+.18*sin((v.x+v.y)*3.14159);vec3 color=c.rgb*l; color=mix(color*.44+c.rgb*.12,color,b); if(v.x<.055||v.y<.055)color=mix(color,vec3(.85,.95,1.),.48);gl_FragColor=vec4(color,c.a);}'));g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));g.useProgram(p);this.buffer=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.buffer);for(const [n,size,off] of [['pos',2,0],['uv',2,8],['col',4,16]]){const a=g.getAttribLocation(p,n);g.enableVertexAttribArray(a);g.vertexAttribPointer(a,size,g.FLOAT,false,32,off);}g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);}
- draw(game){const c=this.canvas,dpr=Math.min(2,root.devicePixelRatio||1),w=Math.max(1,Math.round(c.clientWidth*dpr)),h=Math.max(1,Math.round(c.clientHeight*dpr));if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const cols=game.width,rows=game.height,tiles=[];for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let id=game.board[y][x];tiles.push([x,y,id<0?'#11263b':WEAPONS[id].color,id<0?.38:1,id<0?.035:.045]);}if(game.piece&&game.status==='playing'){const ghost=game.ghost();for(const [x,y] of ghost.shape)tiles.push([ghost.x+x,ghost.y+y,WEAPONS[ghost.id].color,.27,.12]);for(const [x,y] of game.piece.shape)tiles.push([game.piece.x+x,game.piece.y+y,WEAPONS[game.piece.id].color,1,.045]);}
- if(this.gl){const g=this.gl,a=[];g.viewport(0,0,w,h);g.clearColor(.025,.045,.08,1);g.clear(g.COLOR_BUFFER_BIT);for(const [x,y,hex,alpha,m] of tiles){const color=rgb(hex);for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){const xx=x+m+u*(1-2*m),yy=y+m+v*(1-2*m);a.push(xx/cols*2-1,1-yy/rows*2,u,v,...color,alpha);}}g.bufferData(g.ARRAY_BUFFER,new Float32Array(a),g.DYNAMIC_DRAW);g.drawArrays(g.TRIANGLES,0,a.length/8);}else{const ctx=this.ctx;ctx.fillStyle='#070e18';ctx.fillRect(0,0,w,h);for(const [x,y,hex,alpha,m] of tiles){ctx.globalAlpha=alpha;const xx=(x+m)*w/cols,yy=(y+m)*h/rows,ww=(1-2*m)*w/cols,hh=(1-2*m)*h/rows;const grad=ctx.createLinearGradient(xx,yy,xx,yy+hh);grad.addColorStop(0,hex);grad.addColorStop(1,'#26384a');ctx.fillStyle=grad;ctx.fillRect(xx,yy,ww,hh);ctx.strokeStyle=hex;ctx.strokeRect(xx+.5,yy+.5,ww-1,hh-1);}ctx.globalAlpha=1;}}
-}
-root.BoardRenderer=BoardRenderer;
+/* MONBLO!! No.001-B — board renderer.
+   WebGL2 (falls back to WebGL1) draws every cell with a fragment shader:
+   metallic gradient, bevel, specular streak, crest from a glyph atlas and a
+   colour-blind pattern (solid rim / inner line / dashed rim). Context loss
+   switches to a matching Canvas 2D renderer and back when restored. */
+(function (root) {
+  'use strict';
+  const D = root.MonbloData;
+  const WEAPONS = D.WEAPONS;
+
+  const VERT = `
+attribute vec2 a_pos; attribute vec2 a_uv; attribute vec3 a_col;
+attribute vec4 a_meta; attribute vec2 a_glyphUv;
+varying vec2 vUv; varying vec3 vCol; varying vec4 vMeta; varying vec2 vGUv;
+void main(){ vUv=a_uv; vCol=a_col; vMeta=a_meta; vGUv=a_glyphUv;
+  gl_Position=vec4(a_pos,0.0,1.0); }`;
+
+  const FRAG = `
+precision mediump float;
+varying vec2 vUv; varying vec3 vCol; varying vec4 vMeta; varying vec2 vGUv;
+uniform sampler2D uAtlas;
+uniform float uTime;
+uniform float uGlyphCount;
+uniform float uQuality;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+void main(){
+  vec2 uv=vUv;
+  float alpha=vMeta.x;
+  float type=vMeta.y;
+  float pattern=vMeta.z;
+  float glyph=vMeta.w;
+  float r=0.15;
+  vec2 d=abs(uv-0.5)-(0.5-r);
+  float sdf=length(max(d,0.0))+min(max(d.x,d.y),0.0)-r;
+  float aa=0.02+0.03*uQuality;
+  float inside=1.0-smoothstep(-aa,aa,sdf);
+
+  if(type<0.5){
+    // empty board cell: thin rounded outline + centre dot
+    float edge=1.0-smoothstep(0.0,0.030,abs(sdf));
+    float dotm=exp(-260.0*dot(uv-0.5,uv-0.5));
+    float a=(edge*0.20+dotm*0.16)*alpha;
+    gl_FragColor=vec4(vec3(0.35,0.72,0.95),a);
+    return;
+  }
+
+  vec3 base=vCol*(0.50+0.62*(1.0-uv.y));
+  // diagonal specular streak (metal sheen)
+  float streak=smoothstep(0.55,0.0,abs((uv.x*0.85+uv.y*0.55)-0.45));
+  base+=vec3(0.32,0.36,0.40)*streak*0.45;
+  // bevel: light from the top-left
+  float edge=1.0-smoothstep(0.0,0.075,-sdf);
+  base+=vec3(0.55)*edge*(1.0-uv.y)*0.55;
+  base*=1.0-0.32*smoothstep(0.55,1.0,uv.y);
+  // inner shadow line
+  float inner=1.0-smoothstep(0.0,0.018,abs(sdf+0.085));
+  base=mix(base,base*0.55,inner*0.5);
+  // brushed metal noise
+  float n=hash(floor(uv*vec2(40.0,110.0)));
+  base+=vec3(n-0.5)*0.10*uQuality;
+
+  // colour-blind patterns: 0 solid rim / 1 inner line / 2 dashed rim
+  float bord=1.0-smoothstep(0.0,0.055,-sdf);
+  if(pattern<0.5){
+    base+=vec3(0.45,0.55,0.62)*bord*(1.0-uv.y)*0.55;
+  }else if(pattern<1.5){
+    float line=1.0-smoothstep(0.0,0.014,abs(sdf+0.105));
+    base+=vec3(0.62,0.72,0.80)*line*0.55;
+  }else{
+    float dash=step(0.42,fract((uv.x+uv.y)*8.0));
+    base+=vec3(0.60,0.72,0.82)*bord*dash*0.65;
+  }
+
+  if(type>1.5&&type<2.5){        // ghost piece
+    float dash=step(0.35,fract((uv.x+uv.y)*7.0));
+    float a=(inside*0.10+bord*dash*0.55)*alpha;
+    gl_FragColor=vec4(vCol*1.25,a);
+    return;
+  }
+
+  // crest (atlas alpha) with a soft drop shadow
+  if(glyph>=0.0){
+    vec2 gv=vec2((glyph+vGUv.x)/uGlyphCount, vGUv.y);
+    float gm=texture2D(uAtlas,gv).a;
+    float gs=texture2D(uAtlas,gv+vec2(0.006,0.010)).a;
+    vec3 ink=mix(base*0.35,vec3(0.98,0.99,0.94),0.92);
+    base=mix(base,ink,gm*0.92);
+    base=mix(base,base*0.45,gs*(1.0-gm)*0.55);
+  }
+  // gem glint
+  vec2 gp=uv-vec2(0.27,0.23);
+  float glint=exp(-60.0*dot(gp,gp));
+  base+=vec3(1.0,0.98,0.9)*glint*0.55;
+
+  if(type>2.5){                  // active piece: hot pulse + strong rim
+    float pulse=0.5+0.5*sin(uTime*0.006);
+    base+=vCol*0.35*pulse;
+    base+=vec3(0.9)*bord*0.35;
+  }else if(type>0.5){
+    base+=vec3(0.0);
+  }
+  gl_FragColor=vec4(base,inside*alpha);
+}`;
+
+  function compile(gl, type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
+    return s;
+  }
+
+  class BoardRenderer {
+    constructor(canvas, wrap, opts = {}) {
+      this.canvas = canvas;
+      this.wrap = wrap || canvas.parentElement;
+      this.quality = opts.quality == null ? 1 : opts.quality;   // 1 high / 0 low
+      this.mode = 'Canvas 2D';
+      this.lost = false;
+      this.glFailed = false;
+      this.verts = new Float32Array(0);
+      this.atlasCanvas = root.MonbloGlyph.makeAtlas(64);
+      // Canvas 2D fallback surface (hidden unless needed)
+      this.fallback = document.createElement('canvas');
+      this.fallback.className = canvas.className;
+      this.fallback.setAttribute('aria-hidden', 'false');
+      this.fallback.style.display = 'none';
+      canvas.insertAdjacentElement('afterend', this.fallback);
+      this.ctx2d = this.fallback.getContext('2d');
+      this.initGL();
+      const lose = (e) => { e.preventDefault(); this.lost = true; this.mode = 'Canvas 2D (WebGL復帰待ち)'; this.showFallback(); };
+      const restore = () => {
+        this.lost = false;
+        try { this.initGL(); this.showGL(); } catch (err) { console.warn(err); this.glFailed = true; }
+      };
+      canvas.addEventListener('webglcontextlost', lose, false);
+      canvas.addEventListener('webglcontextrestored', restore, false);
+    }
+
+    showFallback() { this.canvas.style.visibility = 'hidden'; this.fallback.style.display = 'block'; }
+    showGL() { this.canvas.style.visibility = 'visible'; this.fallback.style.display = 'none'; }
+
+    initGL() {
+      const opts = { alpha: false, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' };
+      const gl = this.canvas.getContext('webgl2', opts) || this.canvas.getContext('webgl', opts) || this.canvas.getContext('experimental-webgl', opts);
+      if (!gl) throw new Error('no webgl');
+      this.gl = gl;
+      this.isGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
+      gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link');
+      gl.useProgram(prog);
+      this.prog = prog;
+
+      this.buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+      const stride = 13 * 4;
+      const attrs = [['a_pos', 2, 0], ['a_uv', 2, 8], ['a_col', 3, 16], ['a_meta', 4, 28], ['a_glyphUv', 2, 44]];
+      for (const [name, size, off] of attrs) {
+        const loc = gl.getAttribLocation(prog, name);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off);
+      }
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      this.tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.atlasCanvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      this.uAtlas = gl.getUniformLocation(prog, 'uAtlas');
+      this.uTime = gl.getUniformLocation(prog, 'uTime');
+      this.uGlyphCount = gl.getUniformLocation(prog, 'uGlyphCount');
+      this.uQuality = gl.getUniformLocation(prog, 'uQuality');
+      gl.uniform1i(this.uAtlas, 0);
+      gl.uniform1f(this.uGlyphCount, root.MonbloGlyph.count);
+      this.glReady = true;
+      this.mode = this.isGL2 ? 'WebGL2 GPU' : 'WebGL GPU';
+      this.showGL();
+    }
+
+    setQuality(q) { this.quality = q ? 1 : 0; }
+    get dprCap() { return this.quality ? 2 : 1.25; }
+
+    resize() {
+      const dpr = Math.min(this.dprCap, root.devicePixelRatio || 1);
+      const c = this.canvas, f = this.fallback;
+      const w = Math.max(1, Math.round((c.clientWidth || 1) * dpr));
+      const h = Math.max(1, Math.round((c.clientHeight || 1) * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      if (f.width !== w || f.height !== h) { f.width = w; f.height = h; }
+      // keep CSS size in sync even when only one is visible
+      f.style.width = c.clientWidth + 'px';
+      f.style.height = c.clientHeight + 'px';
+      return { w, h, dpr };
+    }
+
+    build(game, time) {
+      const cols = game.width, rows = game.height;
+      const out = [];
+      const push = (x, y, color, alpha, type, pattern, glyph) => {
+        const [r, g, b] = color;
+        const corners = [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]];
+        for (const [u, v] of corners) {
+          const px = ((x + u) / cols) * 2 - 1;
+          const py = 1 - ((y + v) / rows) * 2;
+          out.push(px, py, u, v, r, g, b, alpha, type, pattern, glyph, u, v);
+        }
+      };
+      const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+      const empty = rgb('#12c8ff');
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (game.board[y][x] < 0) push(x, y, empty, 1, 0, 0, -1);
+      if (game.piece && game.status === 'playing') {
+        const ghost = game.ghost();
+        for (const [x, y] of ghost.shape) {
+          const w = WEAPONS[ghost.id];
+          push(ghost.x + x, ghost.y + y, rgb(w.color), .55, 2, ghost.id % 3, ghost.id);
+        }
+        const w = WEAPONS[game.piece.id];
+        for (const [x, y] of game.piece.shape) push(game.piece.x + x, game.piece.y + y, rgb(w.color), 1, 3, game.piece.id % 3, game.piece.id);
+      }
+      return out;
+    }
+
+    draw(game, time = 0) {
+      const { w, h } = this.resize();
+      if (!this.gl || this.lost || this.glFailed) return this.draw2d(game, w, h, time);
+      const gl = this.gl;
+      const data = this.build(game, time);
+      const need = data.length;
+      if (this.verts.length !== need) this.verts = new Float32Array(need);
+      this.verts.set(data);
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0.016, 0.033, 0.063, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(this.prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+      gl.bufferData(gl.ARRAY_BUFFER, this.verts, gl.DYNAMIC_DRAW);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      gl.uniform1f(this.uTime, time);
+      gl.uniform1f(this.uQuality, this.quality ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, need / 13);
+      this.lastDraw = 'gl';
+    }
+
+    // Canvas 2D fallback mirrors the shader look closely enough to stay readable.
+    draw2d(game, w, h, time) {
+      const ctx = this.ctx2d;
+      if (!ctx) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040a12'; ctx.fillRect(0, 0, w, h);
+      const cols = game.width, rows = game.height;
+      const cw = w / cols, ch = h / rows;
+      const rr = (x, y, ww, hh, r) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.arcTo(x + ww, y, x + ww, y + hh, r);
+        ctx.arcTo(x + ww, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r);
+        ctx.arcTo(x, y, x + ww, y, r); ctx.closePath();
+      };
+      const cell = (x, y, id, alpha, kind) => {
+        const px = x * cw + cw * .05, py = y * ch + ch * .05, ww = cw * .9, hh = ch * .9;
+        if (kind === 'empty') {
+          ctx.globalAlpha = .16; ctx.strokeStyle = '#4fb9e8'; ctx.lineWidth = Math.max(1, cw * .012);
+          rr(px, py, ww, hh, cw * .16); ctx.stroke();
+          ctx.globalAlpha = .14; ctx.fillStyle = '#7fd8ff';
+          ctx.beginPath(); ctx.arc(px + ww / 2, py + hh / 2, cw * .035, 0, 7); ctx.fill();
+          return;
+        }
+        const wp = WEAPONS[id];
+        ctx.globalAlpha = alpha;
+        if (kind === 'ghost') {
+          ctx.setLineDash([cw * .1, cw * .08]); ctx.strokeStyle = wp.color; ctx.lineWidth = Math.max(1, cw * .03);
+          rr(px, py, ww, hh, cw * .15); ctx.stroke(); ctx.setLineDash([]);
+          ctx.globalAlpha = alpha * .15; ctx.fillStyle = wp.color; ctx.fill();
+          return;
+        }
+        const g = ctx.createLinearGradient(px, py, px + ww * .2, py + hh);
+        g.addColorStop(0, wp.color); g.addColorStop(.55, wp.color); g.addColorStop(1, '#1d2b3a');
+        ctx.fillStyle = g;
+        rr(px, py, ww, hh, cw * .15); ctx.fill();
+        // bevel + top light
+        ctx.save(); rr(px, py, ww, hh, cw * .15); ctx.clip();
+        const lg = ctx.createLinearGradient(px, py, px, py + hh * .6);
+        lg.addColorStop(0, 'rgba(255,255,255,.42)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = lg; ctx.fillRect(px, py, ww, hh * .6);
+        ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.fillRect(px, py + hh * .72, ww, hh * .3);
+        // specular streak
+        ctx.globalAlpha = .28; ctx.fillStyle = '#eaf6ff';
+        ctx.beginPath(); ctx.moveTo(px - ww * .2, py + hh * .55); ctx.lineTo(px + ww * .55, py - hh * .2);
+        ctx.lineTo(px + ww * .8, py - hh * .2); ctx.lineTo(px + ww * .05, py + hh * .55); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        // colour-blind pattern
+        ctx.globalAlpha = .55; ctx.strokeStyle = '#e9f6ff'; ctx.lineWidth = Math.max(1, cw * .02);
+        if (wp.id % 3 === 0) { ctx.strokeStyle = 'rgba(240,250,255,.55)'; rr(px, py, ww, hh, cw * .15); ctx.stroke(); }
+        if (wp.id % 3 === 1) { ctx.strokeStyle = 'rgba(230,245,255,.5)'; rr(px + ww * .12, py + hh * .12, ww * .76, hh * .76, cw * .1); ctx.stroke(); }
+        if (wp.id % 3 === 2) { ctx.setLineDash([cw * .12, cw * .07]); ctx.strokeStyle = 'rgba(235,250,255,.6)'; rr(px, py, ww, hh, cw * .15); ctx.stroke(); ctx.setLineDash([]); }
+        // crest
+        ctx.globalAlpha = alpha * .95;
+        ctx.save();
+        ctx.translate(px + ww * .22, py + hh * .21);
+        ctx.scale(cw * .56 / 24, ch * .56 / 24);
+        root.MonbloGlyph.drawPath(ctx, id, { fill: 'rgba(250,252,246,.94)', stroke: 'rgba(12,20,28,.85)', lineWidth: 1.1 });
+        ctx.restore();
+        if (kind === 'piece') {
+          ctx.globalAlpha = .6 + .3 * Math.sin(time * .006);
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.2, cw * .035);
+          rr(px, py, ww, hh, cw * .15); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      };
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const id = game.board[y][x];
+        cell(x, y, Math.max(0, id), 1, id < 0 ? 'empty' : 'block');
+      }
+      if (game.piece && game.status === 'playing') {
+        const ghost = game.ghost();
+        for (const [x, y] of ghost.shape) cell(ghost.x + x, ghost.y + y, ghost.id, .5, 'ghost');
+        for (const [x, y] of game.piece.shape) cell(game.piece.x + x, game.piece.y + y, game.piece.id, 1, 'piece');
+      }
+      this.lastDraw = '2d';
+    }
+
+    // Screen rect of a board cell (CSS px), used by the forge effect.
+    cellRect(game, x, y) {
+      const r = this.canvas.getBoundingClientRect();
+      const cw = r.width / game.width, ch = r.height / game.height;
+      return { x: r.left + x * cw, y: r.top + y * ch, w: cw, h: ch };
+    }
+    boardRect() { return this.canvas.getBoundingClientRect(); }
+  }
+
+  root.BoardRenderer = BoardRenderer;
 })(globalThis);

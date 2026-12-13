@@ -1,0 +1,202 @@
+{
+  "status": "design-only, not runtime implementation",
+  "baseCommit": "ccbe5357e2b93d79d0e6089e078250f0ac0c777c",
+  "weapons": [
+    {
+      "id": 0,
+      "type": "I",
+      "name": "蒼晶槍",
+      "element": "氷",
+      "role": "貫通",
+      "special": "氷晶貫通槍",
+      "cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "color": "#54c9e5",
+      "damageMultiplier": 1.1
+    },
+    {
+      "id": 1,
+      "type": "O",
+      "name": "黄金守護盾",
+      "element": "光",
+      "role": "防御・反射",
+      "special": "聖光反射陣",
+      "cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "color": "#c9a35a",
+      "damageMultiplier": 0.75
+    },
+    {
+      "id": 2,
+      "type": "T",
+      "name": "紫鋼戦槌",
+      "element": "土",
+      "role": "装甲破壊",
+      "special": "大地粉砕撃",
+      "cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "color": "#a98ad2",
+      "damageMultiplier": 1
+    },
+    {
+      "id": 3,
+      "type": "L",
+      "name": "紅蓮戦斧",
+      "element": "炎",
+      "role": "重量攻撃",
+      "special": "紅蓮爆砕斬",
+      "cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "color": "#d86d42",
+      "damageMultiplier": 1.15
+    },
+    {
+      "id": 4,
+      "type": "J",
+      "name": "疾風ブーメラン",
+      "element": "風",
+      "role": "往復攻撃",
+      "special": "疾風双翼刃",
+      "cells": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "color": "#b6d6db",
+      "damageMultiplier": 1
+    },
+    {
+      "id": 5,
+      "type": "S",
+      "name": "翡翠魔弓",
+      "element": "樹",
+      "role": "遠距離・弱点攻撃",
+      "special": "翡翠流星矢",
+      "cells": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "color": "#47b88d",
+      "damageMultiplier": 1.1
+    },
+    {
+      "id": 6,
+      "type": "Z",
+      "name": "雷鳴魔剣",
+      "element": "雷",
+      "role": "連続斬撃",
+      "special": "雷神天昇斬",
+      "cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "color": "#dfc55e",
+      "damageMultiplier": 1.05
+    }
+  ]
+}
