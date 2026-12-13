@@ -75,7 +75,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Unit tests (80: engine / modes / weapons / bridge / security / iOS project checks)
+      - name: "Unit tests (80 - engine / modes / weapons / bridge / security / iOS project checks)"
         run: npm test
 
       - name: Build dist/ from the repository root
