@@ -1,10 +1,10 @@
-# MONBLO!!（モンブロ）— No.001-C / 追加モード・アイコン・アプリ化準備
+# MONBLO!!（モンブロ）— No.001-D2 / 操作入れ替え・BGM再生・ブロック視認性
 
 逆重力武器ブロックバトル。9列×16行の盤面を下から上へ積み、横一列を完成させると
 武器が鍛造され、ボスへ飛んで攻撃する Web ゲーム（単体HTML・外部通信なし）。
 
-- 基点: No.001-B `76370aa7337e5fcae7686f38668611d83aeca25e`（`feat/monblo-no001b`）
-- 本版: No.001-C（エンドレス／タイムアタック本実装、トモアキさん作成アイコン組込、ストア連携準備）
+- 基点: No.001-C（`signlinkjp/monblo-game-` の `main`）
+- 本版: No.001-D2（剣の上下ボタン入れ替え、BGM再生の復帰、ブロック視認性の修正）
 - ビルド: `dist/MONBLO.html`（画像・アイコン・JS・CSS 内蔵の単体版）/ `dist/index.html`（WebView 用の入口）
 
 ## 起動
@@ -16,8 +16,9 @@ dist/MONBLO.html
 # ソース版
 python3 -m http.server 8000      # http://localhost:8000/
 node build.js                    # dist/MONBLO.html + dist/index.html を再生成
-npm test                         # 80テスト（A回帰18 + B/T 18 + C 35 + iOS構成9）
-python3 tests/browser_b.py downloads/monblo-no001c-preview/   # Playwright 検証（99項目・要 Chromium）
+npm test                         # 90テスト（A回帰18 + B/T 18 + C 35 + iOS構成9 + D2 10）
+python3 tests/browser_b.py downloads/monblo-d2-preview/   # Playwright 検証（99項目・要 Chromium）
+python3 tests/d2_preview.py downloads/monblo-d2-preview/  # D2 操作・音・視認性の実画面検証（22項目）
 python3 tests/verify_orientation.py  # ボスの天地・弓の向きの回帰
 python3 tests/boss_states.py     # 3ボス×全ポーズと武器7種の画像ダンプ
 python3 tools/make_icons.py      # assets/icon/ を再生成（元画像 source.jpg）
@@ -34,12 +35,16 @@ Node.js 22 以上。Web のビルドとテストは依存なしで動く。`npm 
 5. **プロゲート** — 大ボス直前（ストーリー）／追加モード選択時に Pro 案内
 6. プライバシーポリシー・問い合わせ先は **t.maks.ts@gmail.com** に統一
 
-## 操作
+## 操作（No.001-D2 で剣の上下を入れ替え）
 
-- **左の剣**: ◀▶ 移動（長押しで連続移動）、▲ 発射で一気に上昇
+- **左の剣（縦2ボタン）**
+  - **剣先の上ボタン ↑（加速）**: 長押ししている間、上昇スピードが上がる（ソフトドロップ）
+  - **持ち手の下ボタン ↓（一気）**: 一気に配置（ハードドロップ。上まで上がって固定）
+  - ◀▶ 移動（長押しで連続移動）
 - **右の盾**: タップで回転、180ms 長押しで防御、防御開始 520ms 以内の被攻撃はジャスト防御（0ダメ＋12反撃）
 - 左右同時タッチ対応（剣と盾を別指で操作可）
-- キーボード: ←→ 移動、↑/Space 発射、↓/X 回転、Z 長押し防御、Esc 一時停止
+- キーボード: ←→ 移動、↑ 長押しで加速、↓/Space で一気に配置、X 回転、Z 長押し防御
+- 遊び方画面に同じ操作説明を日本語・英語で明記
 
 ## 武器7種（No.001-B 正式採用案）
 

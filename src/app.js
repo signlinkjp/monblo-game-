@@ -69,7 +69,7 @@
     game, renderer, boss, fx, sound, get screen() { return current; },
     get pro() { return pro; }, setPro, ui: { show, openSheet, closeSheet, start, pause, restart, home, share, startMode },
     startMode: (m) => startMode(m),
-    settings: () => ({ ...settings }), version: 'no001c', native: B,
+    settings: () => ({ ...settings }), version: 'no001d2', native: B,
     get mode() { return mode; }, get records() { return JSON.parse(JSON.stringify(records)); }
   };
 
@@ -788,6 +788,22 @@
 
   window.addEventListener('blur', () => { if (running) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running) pause(); });
+  // No.001-D2: returning to the app must bring the audio back, not only the
+  // first launch. Every gesture re-checks the AudioContext and the foreground
+  // event resumes it so BGM / SE never stay silently stopped.
+  const keepAudioAlive = () => {
+    if (!sound.ctx) return;
+    sound.ensure();
+    if (current === 'game' && running && !paused) sound.startBgm(game.bossIndex);
+  };
+  window.addEventListener('pointerdown', keepAudioAlive, { passive: true });
+  window.addEventListener('touchend', keepAudioAlive, { passive: true });
+  window.addEventListener('keydown', keepAudioAlive);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    sound.ensure();
+    if (current === 'game' && running && !paused && settings.bgm) sound.startBgm(game.bossIndex);
+  });
   window.addEventListener('resize', () => { fx.resize(); layoutBoard(); });
   window.addEventListener('orientationchange', () => setTimeout(() => { fx.resize(); layoutBoard(); }, 120));
   if (window.ResizeObserver) new ResizeObserver(() => layoutBoard()).observe(document.querySelector('.boardwrap'));

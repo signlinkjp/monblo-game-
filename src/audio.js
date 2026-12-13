@@ -42,9 +42,21 @@
           for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         } catch (e) { this.mode = 'error'; return false; }
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
       this.unlocked = true;
       this.mode = this.ctx.state;
+      return true;
+    }
+
+    /* iOS WKWebView may suspend or interrupt the context when the app goes to
+       the background, after the silent switch changes, or after a long idle.
+       Calling this from every user gesture and on foreground keeps BGM and SE
+       coming back without a relaunch (No.001-D2). */
+    ensure() {
+      if (!this.ctx) return this.unlock();
+      if (this.ctx.state !== 'running') {
+        this.ctx.resume().then(() => { this.mode = this.ctx.state; }).catch(() => {});
+      }
       return true;
     }
 
@@ -53,7 +65,7 @@
     setSeEnabled(v) { this.seOn = !!v; }
     setSeVolume(v) { this.seVol = Math.max(0, Math.min(1, v)); if (this.seGain) this.seGain.gain.value = this.seVol; }
     setBgmEnabled(v) { this.bgmOn = !!v; this.setBgmVolume(this.bgmVol); if (!v) this.stopBgm(); }
-    setBgmVolume(v) { this.bgmVol = Math.max(0, Math.min(1, v)); if (this.bgmGain) this.bgmGain.gain.value = this.bgmOn ? this.bgmVol * .22 : 0; }
+    setBgmVolume(v) { this.bgmVol = Math.max(0, Math.min(1, v)); if (this.bgmGain) this.bgmGain.gain.value = this.bgmOn ? this.bgmVol * .30 : 0; }
     get enabled() { return this.unlocked && this.ctx && !this.settings.muted; }
     get seEnabled() { return this.enabled && this.seOn; }
 
@@ -135,6 +147,7 @@
       this.bgmIndex = index;
       if (!this.ctx || !this.bgmOn) return;
       if (this.bgmTimer) return;
+      this.ensure();
       this.bgmStep = 0;
       this.nextNoteTime = this.ctx.currentTime + .12;
       this.bgmTimer = setInterval(() => this.scheduleBgm(), 180);
@@ -146,12 +159,15 @@
     }
     scheduleBgm() {
       if (!this.ctx || !this.bgmOn) return;
+      if (this.ctx.state !== 'running') { this.ensure(); return; }
       const preset = [
         { beat: .34, bass: [110, 110, 130.8, 98], arp: [440, 523.3, 659.3, 784, 659.3, 523.3, 587.3, 440] },
         { beat: .42, bass: [82.4, 82.4, 98, 73.4], arp: [329.6, 392, 493.9, 587.3, 493.9, 392, 349.2, 329.6] },
         { beat: .28, bass: [110, 116.5, 138.6, 103.8], arp: [440, 554.4, 659.3, 830.6, 659.3, 554.4, 622.3, 440] }
       ][this.bgmIndex] || null;
       if (!preset) return;
+      // A context that was interrupted must not fire a burst of past notes.
+      if (this.nextNoteTime < this.ctx.currentTime) this.nextNoteTime = this.ctx.currentTime + .05;
       while (this.nextNoteTime < this.ctx.currentTime + .5) {
         const at = this.nextNoteTime - this.ctx.currentTime;
         const step = this.bgmStep;

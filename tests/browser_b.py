@@ -425,7 +425,7 @@ def main():
         preview = page.evaluate("""async () => ({native: MONBLO.native.available(),
             buy: await MONBLO.native.purchasePro(), version: MONBLO.version}) """)
         check('C: browser build has no store bridge (safe fallback)',
-              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001c', preview)
+              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001d2', preview)
         blocked = page.evaluate("""async () => { MONBLO.setPro(false); window.MONBLONative = {isPro: () => true};
             const before = MONBLO.pro; MONBLO.setPro(true); const after = MONBLO.pro;
             const nativePro = await MONBLO.native.isPro(); delete window.MONBLONative; return {before, after, nativePro}; }""")

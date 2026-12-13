@@ -34,6 +34,7 @@
       this.guardMs = 0;
       this.attackClock = 0;
       this.fallClock = 0;
+      this.softDrop = false;      // sword top button (hold) — No.001-D2
       this.status = 'playing';
       this.elapsed = 0;
       this.piece = null;
@@ -122,9 +123,32 @@
       if (!this.move(0, -1)) this.lock();
     }
 
+    /* No.001-D2 controls:
+       sword top button (↑, hold) = soft drop (rises faster),
+       sword hilt button (↓) = hard drop (rise to the ceiling and lock). */
+    setSoftDrop(on) {
+      this.softDrop = !!on && this.status === 'playing';
+      return this.softDrop;
+    }
+
+    // Interval between automatic upward steps while the top button is held.
+    get stepMs() {
+      const base = this.speed;
+      return this.softDrop ? Math.max(30, Math.round(base * 0.12)) : base;
+    }
+
+    // One accelerated step for a single tap / keyboard activation.
+    softStep() {
+      if (this.status !== 'playing') return false;
+      const moved = this.move(0, -1);
+      if (!moved) this.lock();
+      return moved;
+    }
+
     // Sword launch: rise to the ceiling and lock (A behaviour).
     launch() {
       if (this.status !== 'playing') return;
+      this.softDrop = false;
       let n = 0;
       while (this.move(0, -1)) n++;
       this.score += n * 2;
@@ -300,8 +324,9 @@
       if (this.attackClock >= this.boss.interval) this.enemyAttack();
       if (this.status !== 'playing') return;
       this.fallClock += ms;
-      while (this.fallClock >= this.speed && this.status === 'playing') {
-        this.fallClock -= this.speed;
+      const stepMs = this.stepMs;
+      while (this.fallClock >= stepMs && this.status === 'playing') {
+        this.fallClock -= stepMs;
         this.step();
       }
     }

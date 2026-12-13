@@ -129,12 +129,12 @@ body{
 }
 .boardwrap{
   position:relative;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;
-  padding:2px;border-radius:14px;background:radial-gradient(80% 60% at 50% 0%,rgba(40,120,190,.18),transparent 70%);
+  padding:2px;border-radius:14px;background:radial-gradient(80% 60% at 50% 0%,rgba(50,140,215,.24),transparent 72%);
 }
 #board{
-  width:100%;height:100%;display:block;border-radius:12px;border:1px solid rgba(90,200,255,.45);
-  box-shadow:0 0 0 3px rgba(6,20,36,.9),0 0 22px rgba(50,170,255,.32),inset 0 0 30px rgba(10,50,90,.5);
-  background:#040a12;
+  width:100%;height:100%;display:block;border-radius:12px;border:2px solid rgba(125,220,255,.62);
+  box-shadow:0 0 0 3px rgba(6,20,36,.9),0 0 26px rgba(60,180,255,.42),inset 0 0 34px rgba(14,60,105,.55);
+  background:#050d18;
 }
 #overlay{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -154,31 +154,52 @@ body{
 .info{display:flex;flex-direction:column;gap:2px;min-width:0}
 .info small{font-size:calc(8px*var(--fs));letter-spacing:.12em;color:var(--txt-dim)}
 #next{display:flex;flex-direction:column;gap:3px;margin:1px 0 5px}
-.nextRow{display:flex;align-items:center;gap:4px;height:22px;padding:0 3px;border-radius:6px;border:1px solid var(--line2);background:rgba(6,18,32,.7);min-width:0}
-.nextRow canvas{width:20px;height:20px;flex:0 0 auto}
-.nextRow span{font-size:calc(7px*var(--fs));line-height:1.05;color:#cfe9fa;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nextRow{display:flex;align-items:center;gap:4px;height:24px;padding:0 3px;border-radius:6px;border:1px solid var(--line2);background:rgba(6,18,32,.7);min-width:0}
+.nextRow canvas{width:22px;height:22px;flex:0 0 auto}
+.nextRow span{font-size:calc(7px*var(--fs));line-height:1.05;color:#cfe9fa;overflow:hidden;white-space:normal;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .weaponCard{display:flex;flex-direction:column;gap:1px;margin-bottom:3px;min-width:0}
 .weaponCard b{font-size:calc(10px*var(--fs));line-height:1.15;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .weaponCard span{font-size:calc(7.5px*var(--fs));color:var(--txt-dim);line-height:1.15;overflow:hidden}
 #weaponSpecial{color:var(--gold);opacity:.9}
 .renderer{font-size:calc(7px*var(--fs));color:#5d84a0;margin-top:auto;letter-spacing:.03em}
 
-.controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:2px 0 0}
-.swordPad{display:flex;align-items:stretch;gap:3px;height:60px}
+.controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:6px;padding:2px 0 0}
+.swordPad{display:flex;align-items:stretch;gap:4px;height:88px}
+.swordCol{display:flex;flex-direction:column;gap:0;width:50px;flex:0 0 auto}
 .pad{
   border-radius:12px;border:1px solid var(--line);color:#dff4ff;font-size:calc(15px*var(--fs));font-weight:800;
   background:linear-gradient(180deg,rgba(20,52,84,.95),rgba(6,18,32,.95));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 10px rgba(0,0,0,.45);
-  width:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:none;
+  width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:none;
+  -webkit-touch-callout:none;
 }
-.pad.launch{width:46px;font-size:calc(13px*var(--fs));background:linear-gradient(180deg,rgba(60,150,220,.95),rgba(10,50,90,.95));border-color:rgba(150,230,255,.6);box-shadow:0 0 16px rgba(60,180,255,.35),inset 0 1px 0 rgba(255,255,255,.25)}
-.pad.launch small{font-size:calc(7px*var(--fs));color:#cdefff;font-weight:700;letter-spacing:0}
+/* No.001-D2: the sword is vertical — blade (speed) on top, hilt (place at once) below. */
+.pad.soft,.pad.launch{width:100%;min-height:0;flex:1}
+.pad.soft{
+  background:linear-gradient(180deg,#e6fbff 0%,#8ae0fc 16%,#2f9ad2 58%,#0f4a72 100%);
+  border-color:rgba(200,245,255,.85);color:#03121c;border-radius:18px 18px 9px 9px;
+  box-shadow:0 0 16px rgba(70,190,255,.45),inset 0 1px 0 rgba(255,255,255,.55);
+}
+.pad.launch{
+  background:linear-gradient(180deg,#9a7030 0%,#6b4a18 35%,#3a2608 100%);
+  border-color:rgba(255,215,130,.85);color:#fff1cf;border-radius:9px 9px 18px 18px;
+  box-shadow:0 0 14px rgba(255,190,90,.35),inset 0 1px 0 rgba(255,240,200,.35);
+}
+.pad .arrow{font-size:calc(12px*var(--fs));line-height:1}
+.pad.soft small,.pad.launch small{font-size:calc(7.5px*var(--fs));font-weight:800;letter-spacing:0;line-height:1.1;margin-top:1px}
+.pad.soft small{color:#06222f}
+.pad.launch small{color:#ffeccb}
+.hiltBar{
+  display:block;height:6px;margin:1px -7px;border-radius:4px;z-index:2;
+  background:linear-gradient(90deg,#4a3010,#ffe9a8 26%,#fff6d8 50%,#ffe9a8 74%,#4a3010);
+  box-shadow:0 0 10px rgba(255,210,120,.7),0 1px 0 rgba(0,0,0,.5);
+}
 .pad.pressed{transform:translateY(1px);filter:brightness(1.35)}
 .hint{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;text-align:center}
 .hint b{font-size:calc(9px*var(--fs));color:#ffe1a8}
 .hint small{font-size:calc(7px*var(--fs));line-height:1.3;color:#8fb4cc}
 .mini{margin-top:1px;padding:3px 10px;border-radius:999px;font-size:calc(9px*var(--fs));border:1px solid var(--line);background:rgba(8,22,38,.9);color:#cfe9fa}
-#shield{position:relative;width:66px;height:60px;border:0;background:none;color:#dff4ff;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}
+#shield{position:relative;width:66px;height:auto;align-self:stretch;border:0;background:none;color:#dff4ff;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;-webkit-touch-callout:none}
 #shield svg{width:44px;height:49px;filter:drop-shadow(0 0 10px rgba(60,180,255,.45))}
 #shield small{font-size:calc(6.5px*var(--fs));color:#8fb4cc;margin-top:-2px;text-align:center;line-height:1.1;max-width:66px}
 #shield.pressed svg{transform:translateY(1px) scale(.97)}
@@ -276,6 +297,11 @@ body{
 .sheetTop .icon{min-width:34px;padding:6px 8px;font-size:calc(13px*var(--fs));line-height:1}
 .sheetBody{overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;font-size:calc(12px*var(--fs));line-height:1.75;color:#cfe6f4;padding-bottom:12px}
 .sheetBody p{margin:0}
+.ctlBox{border:1px solid rgba(88,196,255,.28);border-radius:12px;padding:9px 11px;background:rgba(8,22,38,.72)}
+.ctlBox h3{margin:0 0 4px;font-size:calc(11px*var(--fs));letter-spacing:.14em;color:#8fd7ff;font-weight:800}
+.ctlList{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.ctlList li{font-size:calc(11.5px*var(--fs));line-height:1.5;color:#e2f4ff;padding-left:14px;position:relative}
+.ctlList li::before{content:"◆";position:absolute;left:0;top:0;font-size:calc(8px*var(--fs));color:var(--gold)}
 .sheetBody .note{font-size:calc(10px*var(--fs));color:#7fa3ba;line-height:1.6}
 .settingsBody .group{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;background:rgba(7,18,30,.66);display:flex;flex-direction:column;gap:8px}
 .settingsBody h3{margin:0;font-size:calc(11px*var(--fs));letter-spacing:.14em;color:#8fd7ff;font-weight:800}
@@ -339,8 +365,8 @@ body{
   .brand h1{font-size:calc(21px*var(--fs))}
   .brand small{display:none}
   .gameScreen{grid-template-rows:auto minmax(76px,19vh) auto minmax(0,1fr) auto auto;gap:3px}
-  .swordPad{height:50px}.pad{width:33px}.pad.launch{width:38px}
-  #shield{width:58px;height:50px}#shield svg{width:36px;height:41px}
+  .swordPad{height:64px;gap:3px}.pad{width:36px}.swordCol{width:44px}
+  #shield{width:58px}#shield svg{width:36px;height:41px}
   .hint small{display:none}
   .stats strong{font-size:calc(14px*var(--fs))}
   .openLogo{font-size:clamp(34px,12vw,54px)}

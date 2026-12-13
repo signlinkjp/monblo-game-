@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MONBLO!!">
 <meta name="description" content="MONBLO!! — 逆重力武器ブロックバトル。ブロックで武器を鍛えてボスを討て。">
-<title>MONBLO!! | No.001-C</title>
+<title>MONBLO!! | No.001-D2</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icon/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon/icon-180.png">
@@ -91,12 +91,21 @@
     <section class="controls">
       <div class="swordPad">
         <button id="left" class="pad" aria-label="左へ移動">◀</button>
-        <button id="launch" class="pad launch" aria-label="一気に上昇"><span>▲</span><small data-i18n="game.launch">発射</small></button>
+        <div class="swordCol">
+          <button id="soft" class="pad soft" data-i18n-aria="game.softAria" aria-label="剣の刃（上ボタン）：長押しでスピードアップ">
+            <span class="arrow" aria-hidden="true">▲</span><small data-i18n="game.soft">加速</small>
+          </button>
+          <span class="hiltBar" aria-hidden="true"></span>
+          <button id="launch" class="pad launch" data-i18n-aria="game.dropAria" aria-label="剣の持ち手（下ボタン）：一気に配置">
+            <span class="arrow" aria-hidden="true">▼</span><small data-i18n="game.drop">一気</small>
+          </button>
+        </div>
         <button id="right" class="pad" aria-label="右へ移動">▶</button>
       </div>
       <div class="hint">
         <b data-i18n="game.hintTitle">ライン完成 → 鍛造 → 攻撃</b>
         <small data-i18n-html="game.hintSword">剣：長押しで連続移動</small>
+        <small data-i18n="game.hintDrop">剣↑長押し＝加速／↓＝一気に配置</small>
         <small data-i18n="game.hintShield">盾：タップ回転／長押し防御</small>
         <small data-i18n="game.hintPerfect">攻撃520ms以内の防御はジャスト</small>
         <button id="restart" class="mini" data-i18n="game.restart">リスタート</button>
@@ -179,7 +188,7 @@
     </div>
     <footer class="homeFoot">
       <span data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</span>
-      <span>NO.001-C</span>
+      <span>NO.001-D2</span>
     </footer>
   </div>
 
@@ -193,7 +202,17 @@
     </header>
     <div class="sheetBody">
       <p data-i18n="howto.p1">ブロックは下から上へ。横一列を完成させると武器が鍛造され、ボスへ飛んで攻撃します。</p>
-      <p data-i18n="howto.p2">左の剣：左右移動（長押しで連続移動）、刃で一気に上昇。右の盾：タップで回転、長押しで防御。</p>
+      <p data-i18n="howto.p2">左の剣は上下のボタンで操作します。剣先（上）のボタンで上昇スピードアップ、持ち手（下）のボタンで一気に配置。右の盾：タップで回転、長押しで防御。</p>
+      <div class="ctlBox">
+        <h3 data-i18n="howto.controlsTitle">操作</h3>
+        <ul class="ctlList">
+          <li data-i18n="howto.ctlMove">◀ ▶：左右移動（長押しで連続移動）</li>
+          <li data-i18n="howto.ctlSoft">剣先の上ボタン ↑：長押しでスピードアップ（上昇が速くなる）</li>
+          <li data-i18n="howto.ctlDrop">剣の持ち手の下ボタン ↓：一気に配置（その場で上まで上げて置く）</li>
+          <li data-i18n="howto.ctlShield">右の盾：タップで回転／長押しで防御</li>
+        </ul>
+        <p class="note" data-i18n="howto.ctlKeys">キーボード：← → 移動／↑ 長押しで加速／↓ ・ Space で一気に配置／X 回転／Z 防御</p>
+      </div>
       <p data-i18n="howto.p3">敵の攻撃ゲージが満ちる前に盾を長押し。防御開始から520ms以内ならジャスト防御で0ダメージ＋12反撃。</p>
       <p data-i18n="howto.p4">7種の武器はそれぞれ固有の効果を持ちます。4ライン以上で必殺技演出。同じ武器を揃えるほど攻撃が伸びます。</p>
       <p data-i18n="howto.p5">小ボス・中ボスは無料。大ボス「紅蓮竜王」と追加モードはプロモードで解放されます。</p>

@@ -7,6 +7,10 @@
   'use strict';
   const D = root.MonbloData;
   const WEAPONS = D.WEAPONS;
+  // Constant per frame: quad corners and one colour per weapon (No.001-D2).
+  const CORNERS = [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]];
+  const toRgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const COLORS = WEAPONS.map(w => toRgb(w.color));
 
   const VERT = `
 attribute vec2 a_pos; attribute vec2 a_uv; attribute vec3 a_col;
@@ -36,11 +40,11 @@ void main(){
   float inside=1.0-smoothstep(-aa,aa,sdf);
 
   if(type<0.5){
-    // empty board cell: thin rounded outline + centre dot
-    float edge=1.0-smoothstep(0.0,0.030,abs(sdf));
+    // empty board cell: rounded outline + centre dot (No.001-D2: brighter grid)
+    float edge=1.0-smoothstep(0.0,0.034,abs(sdf));
     float dotm=exp(-260.0*dot(uv-0.5,uv-0.5));
-    float a=(edge*0.20+dotm*0.16)*alpha;
-    gl_FragColor=vec4(vec3(0.35,0.72,0.95),a);
+    float a=(edge*0.34+dotm*0.20)*alpha;
+    gl_FragColor=vec4(vec3(0.42,0.78,1.0),a);
     return;
   }
 
@@ -61,6 +65,9 @@ void main(){
 
   // colour-blind patterns: 0 solid rim / 1 inner line / 2 dashed rim
   float bord=1.0-smoothstep(0.0,0.055,-sdf);
+  // bright rim on every block so neighbouring weapons stay separate on a phone
+  float rim=1.0-smoothstep(0.0,0.022,abs(sdf));
+  base=mix(base,vec3(0.94,0.99,1.0),rim*0.30);
   if(pattern<0.5){
     base+=vec3(0.45,0.55,0.62)*bord*(1.0-uv.y)*0.55;
   }else if(pattern<1.5){
@@ -71,10 +78,10 @@ void main(){
     base+=vec3(0.60,0.72,0.82)*bord*dash*0.65;
   }
 
-  if(type>1.5&&type<2.5){        // ghost piece
+  if(type>1.5&&type<2.5){        // ghost piece (No.001-D2: readable landing preview)
     float dash=step(0.35,fract((uv.x+uv.y)*7.0));
-    float a=(inside*0.10+bord*dash*0.55)*alpha;
-    gl_FragColor=vec4(vCol*1.25,a);
+    float a=(inside*0.40+bord*(0.55+0.35*dash)+rim*0.55)*alpha;
+    gl_FragColor=vec4(vec3(0.45)+vCol,a);
     return;
   }
 
@@ -124,7 +131,14 @@ void main(){
       this.fallback = document.createElement('canvas');
       this.fallback.className = canvas.className;
       this.fallback.setAttribute('aria-hidden', 'false');
-      this.fallback.style.display = 'none';
+      // No.001-D2: the fallback used to be a second flex item, so a lost WebGL
+      // context drew the board shifted to the right and half off-screen. It now
+      // sits exactly on the WebGL canvas.
+      Object.assign(this.fallback.style, {
+        display: 'none', position: 'absolute', borderRadius: '12px',
+        border: '2px solid rgba(125,220,255,.62)', background: '#050d18',
+        boxShadow: '0 0 0 3px rgba(6,20,36,.9), 0 0 26px rgba(60,180,255,.42)'
+      });
       canvas.insertAdjacentElement('afterend', this.fallback);
       this.ctx2d = this.fallback.getContext('2d');
       this.initGL();
@@ -193,7 +207,10 @@ void main(){
       const h = Math.max(1, Math.round((c.clientHeight || 1) * dpr));
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       if (f.width !== w || f.height !== h) { f.width = w; f.height = h; }
-      // keep CSS size in sync even when only one is visible
+      // keep CSS size in sync even when only one is visible; the fallback is
+      // pinned to the canvas rect (absolute inside .boardwrap)
+      f.style.left = c.offsetLeft + 'px';
+      f.style.top = c.offsetTop + 'px';
       f.style.width = c.clientWidth + 'px';
       f.style.height = c.clientHeight + 'px';
       return { w, h, dpr };
@@ -204,24 +221,35 @@ void main(){
       const out = [];
       const push = (x, y, color, alpha, type, pattern, glyph) => {
         const [r, g, b] = color;
-        const corners = [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]];
-        for (const [u, v] of corners) {
+        const corners = CORNERS;
+        for (let c = 0; c < 6; c++) {
+          const u = corners[c][0], v = corners[c][1];
           const px = ((x + u) / cols) * 2 - 1;
           const py = 1 - ((y + v) / rows) * 2;
           out.push(px, py, u, v, r, g, b, alpha, type, pattern, glyph, u, v);
         }
       };
-      const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+      const rgb = (hex) => toRgb(hex);
       const empty = rgb('#12c8ff');
-      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (game.board[y][x] < 0) push(x, y, empty, 1, 0, 0, -1);
+      /* No.001-D2: locked blocks are board cells too. The first WebGL pass only
+         pushed empty cells, so every stacked weapon turned invisible after it
+         locked (the board looked like holes). Filled cells now carry their own
+         weapon colour, colour-blind pattern and crest. */
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const id = game.board[y][x];
+          if (id < 0) { push(x, y, empty, 1, 0, 0, -1); continue; }
+          const w = WEAPONS[id];
+          if (!w) { push(x, y, empty, 1, 0, 0, -1); continue; }
+          push(x, y, COLORS[id], 1, 1, id % 3, id);
+        }
+      }
       if (game.piece && game.status === 'playing') {
         const ghost = game.ghost();
         for (const [x, y] of ghost.shape) {
-          const w = WEAPONS[ghost.id];
-          push(ghost.x + x, ghost.y + y, rgb(w.color), .55, 2, ghost.id % 3, ghost.id);
+          push(ghost.x + x, ghost.y + y, COLORS[ghost.id] || empty, .8, 2, ghost.id % 3, ghost.id);
         }
-        const w = WEAPONS[game.piece.id];
-        for (const [x, y] of game.piece.shape) push(game.piece.x + x, game.piece.y + y, rgb(w.color), 1, 3, game.piece.id % 3, game.piece.id);
+        for (const [x, y] of game.piece.shape) push(game.piece.x + x, game.piece.y + y, COLORS[game.piece.id], 1, 3, game.piece.id % 3, game.piece.id);
       }
       return out;
     }
@@ -266,18 +294,20 @@ void main(){
       const cell = (x, y, id, alpha, kind) => {
         const px = x * cw + cw * .05, py = y * ch + ch * .05, ww = cw * .9, hh = ch * .9;
         if (kind === 'empty') {
-          ctx.globalAlpha = .16; ctx.strokeStyle = '#4fb9e8'; ctx.lineWidth = Math.max(1, cw * .012);
+          ctx.globalAlpha = .30; ctx.strokeStyle = '#57c4f2'; ctx.lineWidth = Math.max(1, cw * .016);
           rr(px, py, ww, hh, cw * .16); ctx.stroke();
-          ctx.globalAlpha = .14; ctx.fillStyle = '#7fd8ff';
-          ctx.beginPath(); ctx.arc(px + ww / 2, py + hh / 2, cw * .035, 0, 7); ctx.fill();
+          ctx.globalAlpha = .20; ctx.fillStyle = '#8fdcff';
+          ctx.beginPath(); ctx.arc(px + ww / 2, py + hh / 2, cw * .04, 0, 7); ctx.fill();
           return;
         }
         const wp = WEAPONS[id];
         ctx.globalAlpha = alpha;
         if (kind === 'ghost') {
-          ctx.setLineDash([cw * .1, cw * .08]); ctx.strokeStyle = wp.color; ctx.lineWidth = Math.max(1, cw * .03);
+          ctx.setLineDash([cw * .1, cw * .08]); ctx.strokeStyle = wp.color; ctx.lineWidth = Math.max(1, cw * .045);
           rr(px, py, ww, hh, cw * .15); ctx.stroke(); ctx.setLineDash([]);
-          ctx.globalAlpha = alpha * .15; ctx.fillStyle = wp.color; ctx.fill();
+          ctx.globalAlpha = alpha * .28; ctx.fillStyle = wp.color; ctx.fill();
+          ctx.globalAlpha = alpha * .7; ctx.strokeStyle = '#f2fbff'; ctx.lineWidth = Math.max(1, cw * .026);
+          rr(px, py, ww, hh, cw * .15); ctx.stroke();
           return;
         }
         const g = ctx.createLinearGradient(px, py, px + ww * .2, py + hh);
@@ -295,6 +325,9 @@ void main(){
         ctx.beginPath(); ctx.moveTo(px - ww * .2, py + hh * .55); ctx.lineTo(px + ww * .55, py - hh * .2);
         ctx.lineTo(px + ww * .8, py - hh * .2); ctx.lineTo(px + ww * .05, py + hh * .55); ctx.closePath(); ctx.fill();
         ctx.restore();
+        // bright rim so adjacent blocks stay separate
+        ctx.globalAlpha = .45; ctx.strokeStyle = 'rgba(236,250,255,.9)';
+        ctx.lineWidth = Math.max(1, cw * .025); rr(px, py, ww, hh, cw * .15); ctx.stroke();
         // colour-blind pattern
         ctx.globalAlpha = .55; ctx.strokeStyle = '#e9f6ff'; ctx.lineWidth = Math.max(1, cw * .02);
         if (wp.id % 3 === 0) { ctx.strokeStyle = 'rgba(240,250,255,.55)'; rr(px, py, ww, hh, cw * .15); ctx.stroke(); }
