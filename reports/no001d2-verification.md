@@ -84,6 +84,9 @@
 - `d2-06-howto-ja-390x844.png` / `d2-07-howto-en-390x844.png` — 遊び方の操作説明（日英）
 - `d2-09-game-320x568.png` / `d2-09-game-430x932.png` — 小型・大型端末
 - `d2-10-howto-320x568.png` / `d2-10-howto-430x932.png`
+- `d2-11-ghost-preview.png` — ゴースト（落下予測）の見え方
+- `d2-12-canvas2d-fallback.png` — WebGL喪失時のCanvas 2D描画
+- `full/` — 既存E2E 99項目の全スクリーンショット
 - `d2-checks.json` — 22項目の実測ログ
 
 ## 7. 残る確認（実機のみ）
