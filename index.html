@@ -247,6 +247,7 @@
       </div>
       <div class="group">
         <button id="openPrivacy" class="homeBtn" data-i18n="settings.privacy">プライバシーポリシー</button>
+        <label class="row" id="proPreviewRow" hidden><span data-i18n="pro.previewToggle">テスト用：プロモードをプレビュー（TestFlightのみ）</span><input id="proPreviewToggle" type="checkbox"></label>
         <label class="row devRow"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle" type="checkbox"></label>
         <p class="note" data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</p>
         <p class="note" id="audioState" data-i18n="audio.locked">音：未解禁（最初のタップで有効）</p>
@@ -287,6 +288,7 @@
       </ul>
       <p id="proPending" class="note pendingNote" hidden></p>
       <button id="proCta" class="bigStart" data-i18n="pro.cta">プロモードを有効にする</button>
+      <button id="proRestore" class="homeBtn" hidden data-i18n="pro.restore">購入を復元</button>
       <p id="proPreviewNote" class="note previewNote"></p>
       <p id="proState" class="note"></p>
       <label class="row devRow"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle2" type="checkbox"></label>

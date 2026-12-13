@@ -1,5 +1,5 @@
 {
-  "appId": "jp.signlink.monblo",
+  "appId": "jp.signlink.Monblo",
   "appName": "MONBLO!!",
   "webDir": "dist",
   "bundledWebRuntime": false,
@@ -7,7 +7,7 @@
     "androidScheme": "https"
   },
   "ios": {
-    "contentInset": "always",
+    "contentInset": "never",
     "backgroundColor": "#04080f"
   },
   "android": {

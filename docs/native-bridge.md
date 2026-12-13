@@ -7,17 +7,17 @@ Android（WebView）/ Capacitor のいずれかのラッパーが `window.MONBLO
 
 実装: `src/bridge.js`（`window.MonbloBridge`） / 呼び出し: `src/app.js`（`enablePro()`、起動時の `isPro()`）
 
-## 1. バンドル / 製品 ID（要確認）
+## 1. バンドル / 製品 ID（2026-12-14 確定）
 
-| 項目 | 仮値 | 備考 |
+| 項目 | 値 | 備考 |
 |---|---|---|
-| iOS Bundle ID | `jp.signlink.Monblo` | App Store Connect 登録時に確定 |
-| Android applicationId | `jp.signlink.monblo` | 同上 |
-| Pro 製品 ID | `jp.signlink.Monblo.pro` | `src/bridge.js` の `PRODUCT_ID`。ストアの製品 ID と一致させる |
+| iOS Bundle ID | `jp.signlink.Monblo` | ASC bundleId id `9TPC7KH783`（IN_APP_PURCHASE 付き）。`docs/ios-setup.md` |
+| Android applicationId | `jp.signlink.monblo` | 未登録（Android は未着手） |
+| Pro 製品 ID | `jp.signlink.Monblo.pro` | `src/bridge.js` の `PRODUCT_ID`。ASC で作成する（`docs/app-store-connect-setup.md` §3） |
 | 種別 | 買い切り（Non-Consumable） | 既存アプリ群の Pro と同じ買い切り路線 |
 
-> 製品 ID・Bundle ID は仮置き。決定後に `src/bridge.js` の `PRODUCT_ID` と
-> `capacitor.config.json` / ネイティブプロジェクトを同じ値へ更新する。
+> iOS 側は `ios/App/App/AppDelegate.swift` の `MonbloStorePlugin.defaultProductId` と
+> プロビジョニングプロファイル `MONBLO App Store CI` がこの値で揃っている。
 
 ## 2. JS → ネイティブ（Web が呼ぶ）
 
@@ -29,8 +29,10 @@ Android（WebView）/ Capacitor のいずれかのラッパーが `window.MONBLO
 | `getPro()` | なし | 同上 | `isPro` が無い場合の互換読み取り |
 | `purchasePro(productId)` | 製品ID | `boolean` または `{ok, pro, reason, message}` / Promise | Pro 購入 |
 | `restorePro()` | なし | purchase と同じ | 購入の復元 |
-| `share(text, url)` | 文字列 | `boolean` / Promise | OS 共有シート（任意） |
-| `haptic(pattern)` | 数値/配列 | 任意 | 振動（任意） |
+| `share(text, url)` | 文字列 | `boolean` / Promise | OS 共有シート（`src/app.js` のシェアは Web Share → ネイティブ → クリップボードの順） |
+| `haptic(pattern)` | 数値/配列 | 任意 | 振動（iOS には Vibration API が無いので `src/audio.js` の `Haptics.pulse` がここへ流す） |
+| `previewAvailable()` | なし | `boolean` / Promise | TestFlight プレビューを出してよいか（サンドボックス かつ 製品未作成のときだけ true） |
+| `previewPro(on)` | 真偽値 | `boolean` / Promise | そのプレビューの ON/OFF。ON のときネイティブが `MonbloBridge.setPro(true)` を呼ぶ |
 | `version` | — | 文字列 | デバッグ表示用（任意） |
 
 正規化（`bridge.js`）:

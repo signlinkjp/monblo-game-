@@ -60,7 +60,17 @@
 
   const B = {
     PRODUCT_ID,
-    available() { return !!host(); },
+    available() {
+      if (host()) return true;
+      // A Capacitor build whose injected object arrived late is still a store
+      // build: the game must never fall back to the browser preview there.
+      try {
+        const cap = root.Capacitor;
+        if (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) return true;
+        if (cap && typeof cap.platform === 'string' && cap.platform !== 'web') return true;
+      } catch (e) { /* ignore */ }
+      return false;
+    },
     version() {
       const n = host();
       return (n && typeof n.version === 'string') ? n.version : '';
@@ -96,6 +106,29 @@
       } catch (e) {
         return { ok: false, pro: false, reason: 'error', message: String((e && e.message) || e || '') };
       }
+    },
+    // TestFlight preview: the wrapper offers it only on a sandbox build where
+    // the store has no Pro product yet. Everything else answers false.
+    previewAvailable() {
+      const n = host();
+      if (!n || typeof n.previewAvailable !== 'function') return Promise.resolve(false);
+      try {
+        const v = n.previewAvailable();
+        return isThenable(v)
+          ? v.then((x) => x === true).catch(() => false)
+          : Promise.resolve(v === true);
+      } catch (e) { return Promise.resolve(false); }
+    },
+    async previewPro(on) {
+      const n = host();
+      if (!n || typeof n.previewPro !== 'function') return false;
+      try {
+        const v = n.previewPro(!!on);
+        const res = isThenable(v) ? await v : v;
+        const active = !!res;
+        emit('pro', active);
+        return active;
+      } catch (e) { return false; }
     },
     async share(text, url) {
       const r = call('share', text, url);

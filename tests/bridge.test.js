@@ -83,3 +83,33 @@ test('C: native -> web callbacks reach the listeners', () => {
   B.setPro(true);
   a.equal(pro.length, 2);
 });
+
+test('C: TestFlight preview stays closed without a native answer', async () => {
+  clearNative();
+  a.equal(await B.previewAvailable(), false);
+  a.equal(await B.previewPro(true), false);
+  root.MONBLONative = { isPro: () => false };
+  a.equal(await B.previewAvailable(), false);
+  a.equal(await B.previewPro(true), false);
+  clearNative();
+});
+
+test('C: TestFlight preview is normalised and reports Pro changes', async () => {
+  const seen = [];
+  const off = B.onProChange((v) => seen.push(v));
+  root.MONBLONative = {
+    previewAvailable: () => Promise.resolve(true),
+    previewPro: async (on) => on,
+    isPro: () => false
+  };
+  a.equal(await B.previewAvailable(), true);
+  a.equal(await B.previewPro(true), true);
+  a.deepEqual(seen, [true]);
+  a.equal(await B.previewPro(false), false);
+  a.deepEqual(seen, [true, false]);
+  root.MONBLONative = { previewAvailable: () => { throw new Error('x'); }, previewPro: () => { throw new Error('y'); } };
+  a.equal(await B.previewAvailable(), false);
+  a.equal(await B.previewPro(true), false);
+  off();
+  clearNative();
+});

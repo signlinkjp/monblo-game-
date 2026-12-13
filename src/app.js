@@ -142,6 +142,7 @@
     $('proToggle2').checked = pro;
     $('homeProBadge').hidden = !pro;
     $('proState').textContent = pro ? L.t('pro.active') : L.t('home.modesNote');
+    if (!$('proPreviewRow').hidden) $('proPreviewToggle').checked = pro;
     updateModeCards();
     updateProCopy();
     return pro;
@@ -156,6 +157,8 @@
       cta.textContent = pro ? L.t('pro.active') : (native ? L.t('pro.cta') : L.t('pro.ctaPreview'));
     }
     document.querySelectorAll('.devRow').forEach((el) => { el.hidden = native; });
+    const restore = $('proRestore');
+    if (restore) restore.hidden = !native;
     const note = $('proPreviewNote');
     if (note) note.textContent = native ? L.t('pro.storeNote') : L.t('pro.previewNote');
     const homeNote = $('homeModesNote');
@@ -165,6 +168,25 @@
       pend.hidden = !pendingMode;
       pend.textContent = pendingMode ? L.t('pro.pending', { mode: L.t('mode.' + pendingMode) }) : '';
     }
+  }
+
+  // TestFlight preview row. It is shown only when the native wrapper answers
+  // that this is a sandbox build whose store has no Pro product yet (see
+  // docs/ios-setup.md); every other build keeps the row hidden.
+  function wirePreviewRow() {
+    const row = $('proPreviewRow'), box = $('proPreviewToggle');
+    if (!row || !box || typeof B.previewAvailable !== 'function') return;
+    B.previewAvailable().then((available) => {
+      row.hidden = !available;
+      if (!available) return;
+      box.checked = pro;
+      box.onchange = async () => {
+        const on = await B.previewPro(box.checked);
+        setPro(on, 'native');
+        box.checked = on;
+        if (on) sound.buff();
+      };
+    }).catch(() => { row.hidden = true; });
   }
 
   function updateModeCards() {
@@ -604,6 +626,10 @@
     try {
       if (navigator.share) { await navigator.share(data); return true; }
     } catch (err) { if (err && err.name === 'AbortError') return false; }
+    // WKWebView has no navigator.share/sheet: the wrapper's sheet comes next.
+    try {
+      if (B.available() && await B.share(data.text, data.url)) return true;
+    } catch (err) { /* fall through */ }
     try {
       await navigator.clipboard.writeText(data.text + ' ' + data.url);
       toast(L.t('share.copied'), 1800);
@@ -744,6 +770,14 @@
   $('restart').onclick = () => { sound.ui(); restart(); };
   $('homeBtn').onclick = () => { sound.ui(); if (running) pause(); home(); };
   $('settingsBtn').onclick = () => { sound.ui(); openSheet('settings'); };
+  // App Store review expects a way back to a purchase made on another device.
+  $('proRestore').onclick = async () => {
+    if (!B.available()) return;
+    sound.ui();
+    const res = await B.restorePro();
+    if (res && res.ok) { setPro(true, 'native'); toast(L.t('pro.purchased'), 2200); }
+    else toast(L.t('pro.restoreNone'), 2400);
+  };
   $('sound').onclick = () => {
     settings.muted = !settings.muted;
     sound.setMuted(settings.muted); saveSettings();
@@ -767,6 +801,7 @@
     B.onProChange((on) => setPro(on, 'native'));
     B.onPurchase((res) => { if (res && res.ok) setPro(true, 'native'); });
     B.isPro().then((on) => { if (on) setPro(true, 'native'); }).catch(() => {});
+    wirePreviewRow();
   }
   applySettings();
   for (const b of BOSSES) { const im = new Image(); im.src = artSrc(b); }

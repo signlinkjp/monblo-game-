@@ -167,9 +167,18 @@
   }
 
   const Haptics = {
-    supported: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function',
+    supported: (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') ||
+      !!(root.MonbloBridge && typeof root.MonbloBridge.available === 'function' && root.MonbloBridge.available()),
     enabled: true,
-    pulse(pattern) { try { if (Haptics.supported && Haptics.enabled && pattern) navigator.vibrate(pattern); } catch (e) { /* ignore */ } }
+    pulse(pattern) {
+      if (!Haptics.enabled || !pattern) return;
+      try { if (Haptics.supported) navigator.vibrate(pattern); } catch (e) { /* ignore */ }
+      // iOS has no navigator.vibrate: the wrapper's Taptic engine answers here.
+      try {
+        const b = root.MonbloBridge;
+        if (b && typeof b.haptic === 'function') b.haptic(pattern);
+      } catch (e) { /* ignore */ }
+    }
   };
 
   root.MonbloSound = { Sound, Haptics, MAX_VOICES };

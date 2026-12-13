@@ -1,14 +1,25 @@
 {
   "name": "monblo",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
+  "description": "MONBLO!! — 逆重力武器ブロックバトル（Capacitor 8 / iOS / v1.0.0）",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "build": "node build.js",
+    "ios:sync": "node build.js && npx cap sync ios",
+    "ios:add": "npx cap add ios",
+    "ios:open": "npx cap open ios",
     "test:browser": "python3 tests/browser_b.py",
     "measure": "python3 tests/perf15.py"
   },
+  "dependencies": {
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.0.0"
   }
 }

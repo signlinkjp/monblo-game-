@@ -16,13 +16,14 @@ dist/MONBLO.html
 # ソース版
 python3 -m http.server 8000      # http://localhost:8000/
 node build.js                    # dist/MONBLO.html + dist/index.html を再生成
-npm test                         # 69テスト（A回帰18 + B/T 18 + C 33）
+npm test                         # 80テスト（A回帰18 + B/T 18 + C 35 + iOS構成9）
 python3 tests/browser_b.py downloads/monblo-no001c-preview/   # Playwright 検証（99項目・要 Chromium）
 python3 tests/verify_orientation.py  # ボスの天地・弓の向きの回帰
 python3 tests/boss_states.py     # 3ボス×全ポーズと武器7種の画像ダンプ
 python3 tools/make_icons.py      # assets/icon/ を再生成（元画像 source.jpg）
 ```
-Node.js 18 以上。npm install 不要（依存なし）。
+Node.js 22 以上。Web のビルドとテストは依存なしで動く。`npm ci` が要るのは iOS の
+`npx cap sync ios`（Capacitor 8.6.2）と GitHub Actions の TestFlight ビルドだけ。
 
 ## 画面と導線（Tセット）
 
@@ -89,8 +90,13 @@ Node.js 18 以上。npm install 不要（依存なし）。
 - `#pro=1`、`window.MONBLO.setPro(true)`、設定の「検証用」トグルは**プレビュー専用**。
 - ネイティブ（`window.MONBLONative`）がある場合はストアの entitled だけを正とし、
   上記のフラグをすべて無視する。購入失敗時は Pro を有効化しない。
+- ストア接続時のみ Pro シートに「購入を復元」（`#proRestore`）が出る（機種変更・再インストール用、App Store 3.1.1 対応）。
 - 契約・配線例（WKWebView / Android WebView / Capacitor）: `docs/native-bridge.md`
 - Capacitor 設定: `capacitor.config.json`（`webDir: dist`、`dist/index.html` が単体版へ遷移）
+- iOS の確定値（2026-12-14）: Bundle ID `jp.signlink.Monblo` / Pro 製品 `jp.signlink.Monblo.pro` /
+  配布プロファイル `MONBLO App Store CI`。詳細は `docs/ios-setup.md`
+- ASC に Pro 製品を作る前の TestFlight では、設定画面に「テスト用：プロモードをプレビュー」が出る
+  （サンドボックス かつ 製品未作成のときだけ。本番レシートでは表示されない。`docs/ios-setup.md`）
 
 ## アイコン（トモアキさん作成）
 
@@ -105,6 +111,28 @@ Node.js 18 以上。npm install 不要（依存なし）。
   - `icon-preview.png`（1024・iOSマスク・Android丸・各サイズ・アダプティブ前景の目視確認シート）
 - ゲーム内: オープニングのアイコン、ホームのブランドマーク、favicon / apple-touch-icon（単体HTMLには data URI で内蔵）
 - 32px 以下では文字ロゴが判読しづらい（意図したデザインの限界。ストア用は 1024 を使用）。
+
+## iOS（Capacitor 8）
+
+- 構成: `ios/App/App.xcodeproj`（Capacitor 8.6.2 / SPM）。Web は `dist/` → `npx cap sync ios` で
+  `ios/App/App/public/` へ。`dist/index.html` が `MONBLO.html` へ遷移する
+- ネイティブ: `ios/App/App/AppDelegate.swift`
+  - `window.MONBLONative`（`isPro` / `purchasePro` / `restorePro` / `share` / `haptic` / `previewAvailable` / `previewPro`）
+    を `.atDocumentStart` で注入
+  - StoreKit 2 の `MonbloStore` プラグイン（`jp.signlink.Monblo.pro`・買い切り）。検証済みトランザクションのみ Pro
+  - WKWebView: ピンチ/バウンス無効・リンクプレビュー無効・Release は `isInspectable=false`
+  - AVAudioSession `.playback`（サイレントスイッチでも BGM/SE が出る）
+- アイコン: `assets/icon/AppIcon.appiconset` の13枚をそのまま `Assets.xcassets` へ、スプラッシュは
+  2732×2732（#04080f＋アイコン）
+- TestFlight: `.github/workflows/ios-testflight.yml`（＝`docs/ios-testflight.yml`）を手動実行のみで使用。
+  `signing=manual`・`upload=yes` が既定、ビルド番号は `run_number + 100`、IPA の中身を検査してから上げる
+- バージョン: 1.0.0（Build 101〜）。Bundle ID `jp.signlink.Monblo` / プロファイル `MONBLO App Store CI`
+
+```sh
+npm ci
+npm run build
+npx cap sync ios
+```
 
 ## 設定（Tセット）
 
@@ -147,12 +175,13 @@ Node.js 18 以上。npm install 不要（依存なし）。
 
 ## テストと実測（2026-12-14）
 
-- `npm test`: **69/69 PASS**（A回帰18 + B/T 18 + C 33: モード14・i18n5・bridge7・security7）
+- `npm test`: **80/80 PASS**（A回帰18 + B/T 18 + C 35: モード14・i18n5・bridge9・security7 + iOS構成9）
 - `tests/browser_b.py`: **99/99 PASS**（320×568 / 390×844 / 430×932、日英・特大含む）
   - 既存59項目（画面・入力・WebGL・Proゲート・設定・シェア・永続化・性能）
   - 追加: モードカード、Proシート、エンドレス開始〜WAVE2、撃破ボーナス、リザルト、ベスト保存/再読込、
     タイムアタック120秒・残り15秒警告・タイムアップ、ベスト保存、アイコン内蔵、
     英語＋特大のホーム/ゲーム/タイムアタック見出し、ネイティブ購入フロー（`MONBLONative` 注入）
+- `tests/preview_row.py`: **12/12 PASS**（`MONBLONative` 注入でプレビュー行と復元ボタンの表示/非表示・Pro 反映・復元失敗の案内）
 - 性能（390×844、Chromium Headless 159 / SwiftShader ソフトウェア描画、10秒×2、単独実行）:
   高品質 DPR1.6 **40.6〜42.6fps / p95 33.4ms**（No.001-B 同時条件 42.5〜44.8fps、差は約5%＝有意差なし）。
   全99項目を続けて実行した直後は 20.9fps まで落ちる（試験環境の負荷）。**物理端末・実GPUは未計測**。
@@ -161,23 +190,25 @@ Node.js 18 以上。npm install 不要（依存なし）。
 
 - ボスは 2D 素材＋シェーダー変形（3D骨格GLB・物理アニメは未実装）
 - iOS/Android 実機の音・振動（iOS は Vibration API 非対応）、実GPUの60fps は未検証
-- 課金は契約とフォールバックのみ。ストア登録・実購入・TestFlight は未実施
-- ネイティブの Bundle ID / 製品 ID は仮値（`docs/native-bridge.md` §1）
+- iOS はプロジェクト・署名・ワークフローまで整備済みだが、**Xcode 実ビルド・TestFlight・実課金は未実施**
+  （この環境は Linux のため Swift は構文検査まで。ASC の App レコードと Pro 製品もブラウザ作業待ち）
+- Android ラッパーは未着手（`capacitor.config.json` の applicationId のみ）
 - MONBLO の商標調査は未完了。公開前に知財確認
 - 32px 以下のアイコンでは文字ロゴが読めない
 - SwiftShader での画面・数値であり、実機の見え方・速度とは異なる
 
 ## Git / 引き継ぎ
 
-- ブランチ: `feat/monblo-no001c`
+- ブランチ: `main`（No.001-C までを fast-forward 済み。iOS 整備も `main` にコミット）
 - 完全ソース: `downloads/MONBLO-No001C-complete-handoff.zip`（18MB以下、`dist/` と bundle 同梱）
-- Git bundle: `monblo-no001c.bundle`（`git clone monblo-no001c.bundle monblo && git switch feat/monblo-no001c`）
-- GitHub リモートへの push は行っていない
+- Git bundle: `monblo-no001c.bundle`（No.001-C 時点の履歴）
+- GitHub リモートへの push は行っていない（リポジトリ `signlinkjp/monblo-game` は未作成）
 
 ## 次工程
 
-1. 物理端末（iPhone/Android）での WebGL・音・振動・60fps 実測
-2. 追加モードのプレイテストとバランス調整（エンドレス強化率・タイムアタックのHP70%）
-3. ストア登録（Bundle ID・製品ID確定）とネイティブラッパー実装、レシート検証
-4. 背景・ボスの 3D 化可否判断（ライセンスと容量の再評価）
-5. 武器数値・ボスHPのプレイテスト調整（変更理由と比較を記録）
+1. トモアキさん: `signlinkjp/monblo-game` 作成 → `main` を push → Secrets 8つ登録（`docs/app-store-connect-setup.md` §1）
+2. トモアキさん: ASC に App レコード（`MONBLO!!` / `jp.signlink.Monblo` / SKU `MONBLO001`）と
+   Pro 製品（`jp.signlink.Monblo.pro`・¥200）を作成（同 §2・§3）
+3. ワークフロー手動実行 → TestFlight → 実機で音・振動・購入・プレビューを確認
+4. 追加モードのプレイテストとバランス調整（エンドレス強化率・タイムアタックのHP70%）
+5. 背景・ボスの 3D 化可否判断（ライセンスと容量の再評価）、武器数値・ボスHPの調整
