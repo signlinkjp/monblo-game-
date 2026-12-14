@@ -31,7 +31,7 @@
           this.comp = this.ctx.createDynamicsCompressor();
           this.comp.threshold.value = -20; this.comp.knee.value = 12; this.comp.ratio.value = 12;
           this.comp.attack.value = .003; this.comp.release.value = .18;
-          this.seGain = this.ctx.createGain(); this.seGain.gain.value = this.seVol;
+          this.seGain = this.ctx.createGain(); this.seGain.gain.value = this.seOn?this.seVol:0;
           this.bgmGain = this.ctx.createGain(); this.bgmGain.gain.value = 0;
           this.seGain.connect(this.master);
           this.bgmGain.connect(this.master);
@@ -63,9 +63,9 @@
 
     setMuted(m) { this.settings.muted = !!m; if (this.master) this.master.gain.value = m ? 0 : this.settings.volume; }
     setVolume(v) { this.settings.volume = Math.max(0, Math.min(1, v)); if (this.master && !this.settings.muted) this.master.gain.value = this.settings.volume; }
-    setSeEnabled(v) { this.seOn=!!v;if(!v)this.stopSamples(); }
+    setSeEnabled(v) { this.seOn=!!v;if(!v)this.stopSamples();if(this.seGain)this.seGain.gain.value=this.seOn?this.seVol:0; }
     stopSamples(){for(const entry of this.activeSamples){try{entry.source.stop();}catch{}}this.activeSamples.clear();}
-    setSeVolume(v) { this.seVol = Math.max(0, Math.min(1, v)); if (this.seGain) this.seGain.gain.value = this.seVol; }
+    setSeVolume(v) { this.seVol = Math.max(0, Math.min(1, v)); if (this.seGain) this.seGain.gain.value = this.seOn?this.seVol:0; }
     setBgmEnabled(v) { this.bgmOn = !!v; this.setBgmVolume(this.bgmVol); if (!v) this.stopBgm(); }
     setBgmVolume(v) { this.bgmVol = Math.max(0, Math.min(1, v)); if(this.bgmGain){this.bgmGain.gain.cancelScheduledValues(this.ctx.currentTime);this.bgmGain.gain.value=this.bgmOn?this.bgmVol*.30:0;} }
     get enabled() { return this.unlocked && this.ctx && !this.settings.muted; }

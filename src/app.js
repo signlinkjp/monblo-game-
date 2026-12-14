@@ -48,7 +48,7 @@
   const sound = new MonbloSound.Sound({ muted: settings.muted, volume: settings.volume });
   const controls = new MonbloControls.Controls(game, {
     enabled: () => running && !paused && game.status === 'playing' && current === 'game',
-    onTap: (kind) => { if (kind === 'launch') MonbloSound.Haptics.pulse(settings.vibrate ? 8 : 0); }
+    onTap: (kind) => { if (kind === 'launch') { sound.sample('drop'); MonbloSound.Haptics.pulse(settings.vibrate ? 8 : 0); } }
   });
 
   let current = 'opening';
@@ -126,7 +126,7 @@
     finishRun();
     running = false; paused = false;
     controls.releaseAll();
-    sound.stopBgm();
+    sound.stopBgm(); sound.stopSamples();
     show('home');
   }
 
@@ -597,6 +597,7 @@
       showBoss(game.boss);
       lastRoar = 0; pendingClear = null; gateShown = false;
       runRecorded = false;
+      sound.sampleLoading?.then(()=>{if(running&&game.elapsed<2000)sound.sample('start',2);});
     }
     sound.startBgm(game.bossIndex);
     paused = false; running = true;
@@ -626,7 +627,7 @@
     $('overlayText').textContent = L.t('overlay.pauseBody');
     $('start').textContent = L.t('overlay.resume');
     $('overlay').hidden = false;
-    sound.stopBgm();
+    sound.stopBgm(); sound.stopSamples();
   }
   function restart() {
     sound.unlock();

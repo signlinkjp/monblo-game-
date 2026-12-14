@@ -141,11 +141,11 @@ void main(){
       });
       canvas.insertAdjacentElement('afterend', this.fallback);
       this.ctx2d = this.fallback.getContext('2d');
-      this.initGL();
+      try { this.initGL(); } catch (err) { this.glFailed=true; this.mode='Canvas 2D'; this.showFallback(); }
       const lose = (e) => { e.preventDefault(); this.lost = true; this.mode = 'Canvas 2D (WebGL復帰待ち)'; this.showFallback(); };
       const restore = () => {
         this.lost = false;
-        try { this.initGL(); this.showGL(); } catch (err) { console.warn(err); this.glFailed = true; }
+        try { this.initGL(); this.glFailed=false; this.showGL(); } catch (err) { console.warn(err); this.glFailed = true; }
       };
       canvas.addEventListener('webglcontextlost', lose, false);
       canvas.addEventListener('webglcontextrestored', restore, false);

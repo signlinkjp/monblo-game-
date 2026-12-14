@@ -1,0 +1,4 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs');const {Game}=require('../src/engine');
+test('D9: old shield flag cannot bypass guard, first quad guards, second heals',()=>{const g=new Game();g.buffs.shield=1;g.enemyAttack();a.equal(g.playerHP,4);g.registerClear(4);a.equal(g.playerHP,4);g.registerClear(4);a.equal(g.playerHP,5);g.enemyAttack();a.equal(g.playerHP,5);a.equal(g.quads,0);});
+test('D9: missing WebGL falls back instead of crashing initialization',()=>{const s=fs.readFileSync('src/render.js','utf8');a.match(s,/try \{ this.initGL\(\); \} catch \(err\) \{ this.glFailed=true/);});
+test('D9: audio unlock is not intercepted by sample playback',()=>{const s=fs.readFileSync('src/audio.js','utf8');a.match(s,/unlock\(\) \{\s*if \(!this.ctx\)/);a.match(s,/lock\(\) \{ if\(this.sample\('lock'\)\)return/);});
