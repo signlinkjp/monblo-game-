@@ -114,6 +114,7 @@
     sheetFrom = current;
     wasRunning = running;
     running = false;
+    sound.stopBgm(); sound.stopSamples();
     controls.releaseAll();
     show(name);
   }
@@ -384,10 +385,12 @@
           fx.forge({
             cells: pc.cells, weapon: e.weapon, hits: e.hits || [e.damage], special: pc.special, target,
             onStage: (stage) => {
+              if (!running || paused) return;
               if (stage === 'forge') sound.forge(e.weapon);
               if (stage === 'launch') sound.launch(e.weapon);
             },
             onImpact: () => {
+              if (!running || paused) return;
               sound.impact(e.weapon, !!pc.special);
               MonbloSound.Haptics.pulse(settings.vibrate ? (pc.special ? [26, 30, 60] : [18]) : 0);
               boss.hit(pc.special ? 1.5 : 1);
@@ -465,6 +468,7 @@
   function showProGate() {
     gateShown = true;
     running = false; paused = true;
+    sound.stopBgm(); sound.stopSamples();
     controls.releaseAll();
     $('proGate').hidden = false;
     toast(L.t('toast.gate'), 2000);
@@ -485,6 +489,7 @@
 
   function endGame(result, reason) {
     running = false; paused = false;
+    sound.stopBgm(); sound.stopSamples();
     controls.releaseAll();
     const won = result === 'won';
     $('bossState').textContent = won ? stateLabel('won')
