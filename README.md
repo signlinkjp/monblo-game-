@@ -1,12 +1,15 @@
-# MONBLO!!（モンブロ）— No.001-D3 / HP・自動防御・回復システム
+# MONBLO!!（モンブロ）— No.001-D5 / 本格3Dボス・剣盾UI刷新
 
 逆重力武器ブロックバトル。10列×17行の盤面を下から上へ積み、横一列を完成させると
 武器が鍛造され、ボスへ飛んで攻撃する Web ゲーム（単体HTML・外部通信なし）。
 
-- 基点: No.001-D2（`signlinkjp/monblo-game-` の `main`）
-- 本版: No.001-D3 — **HP 5個のハート制・4ライン同時消しの自動防御・回復**、
-  3ボス（フロスト／マグマ／ドラゴ）の新数値、盤面10×17、剣と盾の間に盤面を置く配置、
-  ユーザー名保存・日英切替、BGMテンポの段階アップと効果音の追加
+- 基点: No.001-D3（`feat/monblo-no001-d3` @ `efa0a8e`。D2 の Tセット17項目・WebGL2盤面・
+  StoreKit 2 iOS 基盤を含む）
+- 本版: No.001-D5 — **ボスを平面カードから本物の3Dリグへ刷新**（手続き生成メッシュ＋
+  WebGL2 の透視投影・深度バッファ・3灯ライティング・スペキュラ・フレネルリム・足元の影・
+  呼吸／咆哮／攻撃／被弾／よろけ／撃破溶解のリアルタイムアニメ）、
+  **剣ボタン（刃先・血溝・鍔・握り・宝石）と盾（金縁・七宝・ルーン環・宝石）の高精細化**。
+  D3 の HP5・自動防御・回復・10×17盤面・Tセット17項目・BGM/SE はすべて維持
 - ビルド: `dist/MONBLO.html`（画像・アイコン・JS・CSS 内蔵の単体版）/ `dist/index.html`（WebView 用の入口）
 
 ## 起動
@@ -18,10 +21,10 @@ dist/MONBLO.html
 # ソース版
 python3 -m http.server 8000      # http://localhost:8000/
 node build.js                    # dist/MONBLO.html + dist/index.html を再生成
-npm test                         # 103テスト（A回帰19 + B/T 18 + C 35 + iOS構成9 + D2 9 + D3 13）
+npm test                         # 109テスト（A回帰19 + B/T 18 + C 35 + iOS構成9 + D2 9 + D3 13 + D5 6）
 python3 tests/browser_b.py downloads/monblo-d3-preview/   # Playwright 検証（102項目・要 Chromium）
 python3 tests/d2_preview.py downloads/monblo-d3-preview/  # 剣の上下操作・音・視認性の実画面検証（22項目）
-python3 tests/verify_orientation.py  # ボスの天地・弓の向きの回帰（9項目）
+python3 tests/verify_orientation.py  # 3Dボスの天地・発光・弓の向きの回帰（14項目）
 python3 tests/preview_row.py     # TestFlightプレビュー行の表示/非表示（12項目）
 python3 tests/boss_states.py     # 3ボス×全ポーズと武器7種の画像ダンプ
 python3 tools/make_icons.py      # assets/icon/ を再生成（元画像 source.jpg）
@@ -197,8 +200,13 @@ npx cap sync ios
 `Ashwing_Drake_Lite_v1.0.0.glb` を実測: 11,407,532 B / 11,992 三角形 / 61 ジョイント /
 5 クリップ / 2K テクスチャ3枚。ライセンスは商用利用可・改変可だが
 「アセット単体での再配布・再アップロード不可（完成品への同梱は可）」。
-本作の赤竜デザインと異なる上、単体HTMLの容量とソース引継ぎZIPでの再配布条件から
-**本体未採用**。ボスは「2D高精細＋GPUシェーダー／メッシュ変形演出」であり、3D骨格モデルではない。
+No.001-B では「2D高精細＋シェーダーメッシュ変形」だったが、**No.001-D5 で本物の3Dリグに
+置き換えた**。外部GLBは使わず、球／超楕円体／旋盤（角・牙）／掃引チューブ（角・腕・尾）／
+板ポリゴンを手続き生成して1体14〜22パーツのリグに組み、WebGL2 の透視カメラ・深度バッファ・
+3灯（キー／フィル／リム）Blinn-Phong・スペキュラ・フレネル・手続き的な岩／氷／鱗テクスチャで
+描画する。骨格グループ（body→head→jaw／armL・armR）を毎フレーム行列で動かし、呼吸・咆哮・
+攻撃ランジ・被弾シェイク＋フラッシュ・よろけ・撃破溶解をリアルタイムに再生。足元には影と
+接地グロー、背後には暗幕＋パレット色のハローを敷いてシルエットを立てている。
 
 ## セキュリティ / プライバシー
 
@@ -211,28 +219,35 @@ npx cap sync ios
 - 問い合わせ先は `t.maks.ts@gmail.com` に統一（`tests/i18n.test.js` が他のメールアドレス混入を検出）。
 - これらは `tests/security.test.js` がソースと `dist` を走査して検証。
 
-## テストと実測（2026-12-14 / No.001-D3）
+## テストと実測（2026-12-14 / No.001-D5）
 
-- `npm test`: **103/103 PASS**（A回帰19 + B/T 18 + C 35: モード14・i18n5・bridge9・security7 + iOS構成9 + D2 9 + D3 13）
+- `npm test`: **109/109 PASS**（A回帰19 + B/T 18 + C 35 + iOS構成9 + D2 9 + D3 13 + **D5 6**）
+  - D5: 3Dレンダラの構成（深度テスト・透視行列・drawElements）、3ボスのメッシュ量と索引・法線の
+    健全性、頭部が胴体より上／角が頭頂にあること、剣パッドの刃先・血溝・握り・宝石、盾の金縁・
+    ルーン環・宝石、単体ビルドへの内蔵
 - `tests/browser_b.py`: **102/102 PASS**（320×568 / 390×844 / 430×932、日英・特大含む）
-  - 画面・入力・WebGL・Proゲート・設定・シェア・永続化・モード・性能
-  - D3追加: 盾タップは回転のみ／4ラインチャージで盾発光→被弾ゼロ／次はハート−1／
-    4ライン回復でハート+1／剣と盾の同時操作／下ボタン連打の抑制
-- `tests/d2_preview.py`: **22/22 PASS**、`tests/verify_orientation.py`: **9/9 PASS**、
-  `tests/preview_row.py`: **12/12 PASS**
-- 性能（390×844、Chromium Headless 159 / SwiftShader ソフトウェア描画、10秒×3・単独実行）:
-  高品質 DPR2 **42.6〜46.7fps / p95 33.4ms**（No.001-D2 40.6〜42.6fps と同等以上）。
-  全102項目を続けて実行した直後は 22.4fps まで落ちる（試験環境の負荷）。**物理端末・実GPUは未計測**。
-- 実画面スクリーンショット（No.001-D3、390×844 / 320×568 / 430×932）:
-  オープニング・ホーム・設定（ユーザー名）・遊び方・開始画面・盤面・盾発光・自動防御・被弾・回復・
-  一時停止・英語UI・リロード後の名前保持を目視確認（`reports/no001d3-verification.md`）
+  - うち「ボスが本物の3D描画（WebGL＋深度・正立リグ）」を追加。3ボスポーズのスクショも取得
+- `tests/verify_orientation.py`: **14/14 PASS**（3ボスの投影アンカーが crown→head→chin→ground、
+  左右の目の位置、実描画の被覆率、発光する目が頭部より明るい、弓の向き4項目）
+- `tests/d2_preview.py`: **22/22 PASS**、`tests/boss_states.py` 完走（JSエラー0）
+- 性能（390×844、Chromium Headless 159 / SwiftShader ソフトウェア描画）:
+  単独実行 **20〜27fps**（実測値は環境負荷で変動）、全102項目を続けて実行した直後は **12.1fps
+  / 179フレーム**。**物理端末・実GPUは未計測**（描画は7,000〜9,300三角形・14〜22パーツで、
+  実GPUでは軽量）。重い環境では自動エコノミー描画に落ちる
+- 実画面スクリーンショット（390×844 / 320×568 / 430×932、`docs/screenshots/d5-*.jpg`）:
+  オープニング・ホーム・設定・遊び方・バトル・3Dボス待機／咆哮／攻撃／被弾／撃破・
+  盾発光（自動防御チャージ）・マグマ／ドラゴ・剣パッド・盾・リザルト・英語UI を目視確認
+  （`reports/no001d5-verification.md`）
 
 ## 既知の制限
 
-- ボスは 2D 素材＋シェーダー変形（3D骨格GLB・物理アニメは未実装）
+- ボスは手続き生成3D（外部GLB・物理演算・スキニングは未使用）。形状はボスごとに固定で、
+  パーツ単位の剛体アニメ（骨格グループ）で動かしている
+- 描画が重い環境（ソフトウェア描画など）では自動でエコノミー描画（解像度と手続きテクスチャを
+  落とす）に切り替わる。実機GPUでは通常描画のまま
 - iOS/Android 実機の音・振動（iOS は Vibration API 非対応）、実GPUの60fps は未検証
 - iOS はプロジェクト・署名・ワークフローまで整備済み。TestFlight は Build 101〜106 まで配信実績、
-  本版は**未発火**（内容確定後に Build 107 で発火予定）
+  本版 No.001-D5 は **Build 107** で発火（`ios-testflight.yml`, signing=manual / upload=yes）
 - Android ラッパーは未着手（`capacitor.config.json` の applicationId のみ）
 - MONBLO の商標調査は未完了。公開前に知財確認
 - ボスHP・攻撃間隔・防御/回復チャージ数は **No.001-D3 の暫定値**。D4 でプレイテスト調整
@@ -241,7 +256,7 @@ npx cap sync ios
 
 ## Git / 引き継ぎ
 
-- ブランチ: `feat/monblo-no001-d3`（No.001-D3 統合。**未push・未マージ**、PR未作成）
+- ブランチ: `feat/monblo-no001-d5`（No.001-D5。`feat/monblo-no001-d3` の上に1コミット）
 - 完全ソース: `downloads/MONBLO-No001C-complete-handoff.zip`（No.001-C 時点）
 
 ## 次工程（No.001-D4 案）

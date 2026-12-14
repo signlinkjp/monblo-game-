@@ -1,18 +1,18 @@
-"""Orientation regression checks for MONBLO!! No.001-B.
+"""Orientation and framing regression checks for MONBLO!! No.001-D5.
 
-Locks the two drawing bugs fixed after the first No.001-B handoff:
-  1. the boss texture was uploaded with UNPACK_FLIP_Y_WEBGL=1 while the mesh
-     maps v=0 to the top row, so every boss was drawn upside down (head at the
-     bottom);
-  2. the Jade Arc Bow (weapon 5) sprite was drawn sideways (arrow pointing
-     right) even though the forge launch travels upward to the boss.
+The boss is now a real 3D rig, so there is no texture to flip. The checks lock
+what can actually break instead:
+  1. the projected anchors of every boss are upright (crown above head above
+     chin above the ground anchor, left eye left of the right eye);
+  2. the glowing eyes really render brighter than the surrounding skull, i.e.
+     the 3D scene is drawn (not an empty canvas) and the emissive pass works;
+  3. the Jade Arc Bow sprite points up (kept from No.001-B);
+  4. the launch frame draws the bow aimed at the boss (kept from No.001-B).
 
 Run after `node build.js`:
     python3 tests/verify_orientation.py
-Exit code 0 = all checks pass. Prints the measured numbers so they can be
-quoted in the report; nothing here is a pixel-perfect golden image.
+Exit code 0 = all checks pass.
 """
-import base64
 import os
 import sys
 from pathlib import Path
@@ -41,98 +41,54 @@ def main():
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(DIST.as_uri())
         page.wait_for_timeout(700)
-
-        # ---- 1. synthetic texture: a bright upper half must stay upper ----
-        syn = page.evaluate("""() => {
-          const t = document.createElement('canvas'); t.width = 64; t.height = 64;
-          const tc = t.getContext('2d');
-          tc.fillStyle = '#000000'; tc.fillRect(0, 0, 64, 64);
-          tc.fillStyle = '#ffffff'; tc.fillRect(0, 0, 64, 32);
-          const host = document.createElement('div');
-          host.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:100px;opacity:0;pointer-events:none';
-          const cv = document.createElement('canvas');
-          cv.style.cssText = 'width:200px;height:100px';
-          host.appendChild(cv);
-          document.body.appendChild(host);
-          const r = new BossRenderer(cv, { quality: 1 });
-          r.upload(t);
-          r.draw(performance.now(), 16);
-          const gl = r.gl, w = cv.width, h = cv.height;
-          const px = new Uint8Array(w * h * 4);
-          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-          const band = (from, to) => {           // canvas-y fractions, 0 = top
-            let sum = 0, n = 0;
-            for (let row = 0; row < h; row++) {
-              const cy = (h - 1 - row) / h;      // gl rows count from the bottom
-              if (cy < from || cy > to) continue;
-              for (let x = Math.floor(w * 0.3); x < Math.floor(w * 0.7); x++) {
-                const i = (row * w + x) * 4;
-                sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-                n++;
-              }
-            }
-            return n ? +(sum / n).toFixed(1) : -1;
-          };
-          host.remove();
-          return { upperBand: band(0.15, 0.40), lowerBand: band(0.65, 0.90), mode: r.mode };
-        }""")
-        bright = syn['upperBand'] if isinstance(syn, dict) else -1
-        dark = syn['lowerBand'] if isinstance(syn, dict) else -1
-        check('boss texture is not flipped on upload (bright half stays on top)',
-              isinstance(syn, dict) and syn['mode'].startswith('WebGL') and bright > 60 and bright > dark + 30,
-              syn)
-
-        # ---- 2. real bosses: rendered canvas matches the source image upright ----
         page.locator('#opening').tap()
         page.wait_for_timeout(300)
         page.locator('#homeStart').tap()
-        page.wait_for_timeout(900)
-        real = page.evaluate("""async () => {
-          const out = [];
-          const mean = (get, x0f, x1f, y0f, y1f, w, h) => {
-            let s = 0, n = 0;
-            for (let y = Math.floor(h * y0f); y < Math.floor(h * y1f); y += 2)
-              for (let x = Math.floor(w * x0f); x < Math.floor(w * x1f); x += 2) { s += get(y, x); n++; }
-            return n ? s / n : 0;
-          };
-          for (let i = 0; i < MonbloData.BOSSES.length; i++) {
-            const def = MonbloData.BOSSES[i];
-            MONBLO.boss.setBoss(def, window.MONBLO_ART[def.asset]);
-            await new Promise(r => setTimeout(r, 900));
-            MONBLO.boss.draw(performance.now(), 16);
-            const cv = MONBLO.boss.canvas, gl = MONBLO.boss.gl;
-            const w = cv.width, h = cv.height;
-            const px = new Uint8Array(w * h * 4);
-            gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-            const img = MONBLO.boss.img;
-            const fit = MONBLO.boss._fit || { fitX: 1, fitY: 1 };
-            const iw = w * fit.fitX, ih = h * fit.fitY;
-            const cx = w / 2, cy = h / 2 + h * 0.025;
-            const ref = document.createElement('canvas'); ref.width = w; ref.height = h;
-            ref.getContext('2d').drawImage(img, cx - iw / 2, cy - ih / 2, iw, ih);
-            const rd = ref.getContext('2d').getImageData(0, 0, w, h).data;
-            // gl rows count from the bottom; the reference is read in canvas order
-            const glGet = (y, x) => {
-              const row = h - 1 - y, i = (row * w + x) * 4, a = px[i + 3] / 255;
-              return (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) * a;
-            };
-            const refGet = (y, x) => { const i = ((y * w) + x) * 4; return 0.299 * rd[i] + 0.587 * rd[i + 1] + 0.114 * rd[i + 2]; };
-            const box = [0.35, 0.65, 0.22, 0.42];   // central band, upper third
-            const box2 = [0.35, 0.65, 0.58, 0.78];  // central band, lower third
-            out.push({
-              name: def.name,
-              glUpper: +mean(glGet, box[0], box[1], box[2], box[3], w, h).toFixed(1),
-              glLower: +mean(glGet, box2[0], box2[1], box2[2], box2[3], w, h).toFixed(1),
-              refUpper: +mean(refGet, box[0], box[1], box[2], box[3], w, h).toFixed(1),
-              refLower: +mean(refGet, box2[0], box2[1], box2[2], box2[3], w, h).toFixed(1)
-            });
-          }
-          return out;
-        }""")
-        for r in real:
-            same = ((r['glUpper'] > r['glLower']) == (r['refUpper'] > r['refLower']))
-            near = abs((r['glUpper'] - r['glLower']) - (r['refUpper'] - r['refLower'])) < 40
-            check(f"{r['name']}: rendered boss matches the upright source art", same and near, r)
+        page.wait_for_timeout(1100)
+
+        # ---- 1 + 2. every boss: upright anchors, drawn scene, bright eyes ----
+        for i, name in enumerate(['フロスト', 'マグマ', 'ドラゴ']):
+            res = page.evaluate("""async (i) => {
+              const d = MonbloData.BOSSES[i];
+              MONBLO.boss.setBoss(d, window.MONBLO_ART[d.asset]);
+              MONBLO.boss.setState('idle');
+              await new Promise(r => setTimeout(r, 260));
+              MONBLO.boss.draw(performance.now(), 16);
+              const pr = MONBLO.boss.debugProjection();
+              const gl = MONBLO.boss.gl, cv = MONBLO.boss.canvas;
+              const w = cv.width, h = cv.height;
+              const px = new Uint8Array(w * h * 4);
+              gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              const lum = (x, y) => {                 // x,y in canvas pixels (y down)
+                x = Math.max(0, Math.min(w - 1, Math.round(x)));
+                y = Math.max(0, Math.min(h - 1, Math.round(y)));
+                const row = h - 1 - y, k = (row * w + x) * 4, a = px[k + 3] / 255;
+                return (0.299 * px[k] + 0.587 * px[k + 1] + 0.114 * px[k + 2]) * a;
+              };
+              const box = (cx, cy, rad) => {
+                let s = 0, n = 0;
+                for (let y = cy - rad; y <= cy + rad; y += 1) for (let x = cx - rad; x <= cx + rad; x += 1) { s += lum(x, y); n++; }
+                return s / n;
+              };
+              const cover = (() => {
+                let n = 0, t = 0;
+                for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { t++; if (px[((h - 1 - y) * w + x) * 4 + 3] > 40) n++; }
+                return n / t;
+              })();
+              const eye = (box(pr.eyeL[0], pr.eyeL[1], Math.max(3, w * 0.012)) + box(pr.eyeR[0], pr.eyeR[1], Math.max(3, w * 0.012))) / 2;
+              const chest = box(pr.head[0], pr.head[1] + h * 0.22, Math.max(4, w * 0.02));
+              return { pr, cover, eye, chest, mode: MONBLO.boss.mode };
+            }""", i)
+            pr = res['pr']
+            upright = (pr['crown'][1] < pr['head'][1] < pr['chin'][1] < pr['ground'][1])
+            eyes_lr = pr['eyeL'][0] < pr['eyeR'][0]
+            check(f'{name}: 3D anchors run crown → head → chin → ground (upright)',
+                  upright and eyes_lr, {k: [round(v) for v in pr[k]] for k in ['crown', 'head', 'chin', 'ground', 'eyeL', 'eyeR']})
+            check(f'{name}: real 3D mesh drawn ({pr["tris"]} tris / {pr["meshes"]} parts, {res["mode"]})',
+                  pr['tris'] > 2000 and pr['meshes'] >= 8 and '3D' in res['mode'] and res['cover'] > 0.05,
+                  {'tris': pr['tris'], 'meshes': pr['meshes'], 'coverage': round(res['cover'], 3), 'mode': res['mode']})
+            check(f'{name}: emissive eyes are brighter than the skull',
+                  res['eye'] > res['chest'] * 1.5 + 6, {'eye': round(res['eye'], 1), 'skull': round(res['chest'], 1)})
 
         # ---- 3. Jade Arc Bow sprite points up (arrow tip at the top centre) ----
         bow = page.evaluate("""() => {

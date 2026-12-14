@@ -69,7 +69,7 @@
     game, renderer, boss, fx, sound, get screen() { return current; },
     get pro() { return pro; }, setPro, ui: { show, openSheet, closeSheet, start, pause, restart, home, share, startMode },
     startMode: (m) => startMode(m),
-    settings: () => ({ ...settings }), version: 'no001d3', native: B,
+    settings: () => ({ ...settings }), version: 'no001d5', native: B,
     get playerName() { return playerName(); },
     get mode() { return mode; }, get records() { return JSON.parse(JSON.stringify(records)); }
   };

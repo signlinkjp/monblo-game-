@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MONBLO!!">
 <meta name="description" content="MONBLO!! — 逆重力武器ブロックバトル。ブロックで武器を鍛えてボスを討て。">
-<title>MONBLO!! | No.001-D3</title>
+<title>MONBLO!! | No.001-D5</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icon/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon/icon-180.png">
@@ -74,13 +74,20 @@
         </div>
         <div class="swordPad">
           <button id="soft" class="pad soft" data-i18n-aria="game.softAria" aria-label="剣の刃（上ボタン）：長押しでスピードアップ">
+            <span class="bladeTip" aria-hidden="true"></span>
+            <span class="bladeEdge" aria-hidden="true"></span>
+            <span class="bladeFuller" aria-hidden="true"></span>
+            <span class="bladeGlow" aria-hidden="true"></span>
             <span class="arrow" aria-hidden="true">▲</span>
           </button>
           <div class="moveRow">
-            <button id="left" class="pad" aria-label="左へ移動">◀</button>
-            <button id="right" class="pad" aria-label="右へ移動">▶</button>
+            <button id="left" class="pad move" aria-label="左へ移動"><span class="chev" aria-hidden="true">◀</span></button>
+            <button id="right" class="pad move" aria-label="右へ移動"><span class="chev" aria-hidden="true">▶</span></button>
           </div>
           <button id="launch" class="pad launch" data-i18n-aria="game.dropAria" aria-label="剣の持ち手（下ボタン）：一気に配置">
+            <span class="guard" aria-hidden="true"></span>
+            <span class="grip" aria-hidden="true"></span>
+            <span class="gripGem" aria-hidden="true"></span>
             <span class="arrow" aria-hidden="true">▼</span>
           </button>
           <span class="hiltBar" aria-hidden="true"></span>
@@ -100,27 +107,61 @@
       <aside class="rightRail">
         <div id="next" aria-label="ネクスト"></div>
         <button id="shield" aria-label="盾 タップで回転">
-          <svg viewBox="0 0 100 112" aria-hidden="true">
+          <span class="shieldAura" aria-hidden="true"></span>
+          <svg viewBox="0 0 100 118" aria-hidden="true">
             <defs>
-              <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#1d4f7d"/><stop offset=".55" stop-color="#0d2a48"/><stop offset="1" stop-color="#071a2e"/>
+              <linearGradient id="sg" x1=".18" y1="0" x2=".82" y2="1">
+                <stop offset="0" stop-color="#2f6d9e"/><stop offset=".38" stop-color="#12395f"/>
+                <stop offset=".72" stop-color="#0a2440"/><stop offset="1" stop-color="#04121f"/>
               </linearGradient>
+              <radialGradient id="sglow" cx=".38" cy=".28" r=".72">
+                <stop offset="0" stop-color="#9fe6ff" stop-opacity=".55"/>
+                <stop offset=".55" stop-color="#2a86b8" stop-opacity=".12"/>
+                <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+              </radialGradient>
               <linearGradient id="eg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#c9a35a"/><stop offset=".5" stop-color="#fff0c4"/><stop offset="1" stop-color="#8a6524"/>
+                <stop offset="0" stop-color="#8a6524"/><stop offset=".22" stop-color="#ffe9a8"/>
+                <stop offset=".5" stop-color="#fffbe8"/><stop offset=".78" stop-color="#e2b357"/><stop offset="1" stop-color="#6b4a18"/>
+              </linearGradient>
+              <radialGradient id="gem" cx=".35" cy=".3" r=".8">
+                <stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#a9f0ff"/>
+                <stop offset=".7" stop-color="#2fb8e8"/><stop offset="1" stop-color="#0b4f78"/>
+              </radialGradient>
+              <linearGradient id="sheen" x1="0" y1="0" x2=".7" y2="1">
+                <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
+                <stop offset=".45" stop-color="#ffffff" stop-opacity=".06"/>
+                <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
               </linearGradient>
             </defs>
-            <path d="M50 3 95 18 88 68Q78 92 50 107Q22 92 12 68L5 18Z" fill="url(#sg)" stroke="url(#eg)" stroke-width="3.5"/>
-            <path d="M50 12 84 24 78 66Q68 86 50 97Q32 86 22 66L16 24Z" fill="none" stroke="#8fd7ff" stroke-width="1.6" opacity=".8"/>
-            <path d="M50 30A18 18 0 1 0 50 66A18 18 0 1 0 50 30Z" fill="none" stroke="#bfe9ff" stroke-width="4" opacity=".55"/>
-            <path d="M50 30 50 26M50 66 50 70M32 48 28 48M68 48 72 48" stroke="#bfe9ff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
-            <text x="50" y="66" text-anchor="middle" fill="#eafcff" font-size="34" font-weight="700">⟳</text>
+            <!-- outer gold bevel -->
+            <path d="M50 2 96 19 89 72Q79 97 50 115Q21 97 11 72L4 19Z" fill="url(#eg)"/>
+            <!-- dark enamel field -->
+            <path d="M50 9 89 24 83 70Q75 91 50 106Q25 91 17 70L11 24Z" fill="url(#sg)"/>
+            <path d="M50 9 89 24 83 70Q75 91 50 106Q25 91 17 70L11 24Z" fill="url(#sglow)"/>
+            <!-- inner bevel + edge highlight -->
+            <path d="M50 14 84 27 78 69Q71 87 50 100Q29 87 22 69L16 27Z" fill="none" stroke="#9fe0ff" stroke-width="1.7" opacity=".55"/>
+            <path d="M50 9 89 24" fill="none" stroke="url(#sheen)" stroke-width="3" opacity=".8"/>
+            <!-- rivets -->
+            <g fill="#ffe9a8" opacity=".85">
+              <circle cx="50" cy="7" r="1.9"/><circle cx="15" cy="24" r="1.9"/><circle cx="85" cy="24" r="1.9"/>
+              <circle cx="20" cy="70" r="1.9"/><circle cx="80" cy="70" r="1.9"/><circle cx="50" cy="103" r="1.9"/>
+            </g>
+            <!-- rune ring -->
+            <circle cx="50" cy="56" r="21" fill="none" stroke="#bfe9ff" stroke-width="1.4" stroke-dasharray="4 5" opacity=".55"/>
+            <circle cx="50" cy="56" r="15" fill="none" stroke="#8fd7ff" stroke-width="1" opacity=".45"/>
+            <!-- gem -->
+            <circle cx="50" cy="56" r="11.5" fill="#06202f" opacity=".85"/>
+            <circle cx="50" cy="56" r="9.2" fill="url(#gem)"/>
+            <circle cx="50" cy="56" r="9.2" fill="none" stroke="#eafcff" stroke-width="1.2" opacity=".8"/>
+            <ellipse cx="46.6" cy="52" rx="3.2" ry="2.2" fill="#ffffff" opacity=".8"/>
+            <text x="50" y="61.5" text-anchor="middle" fill="#03212f" font-size="13" font-weight="700" opacity=".78">⟳</text>
           </svg>
         </button>
       </aside>
     </section>
 
     <footer>
-      <span data-i18n="footer">NO.001-D3 • GUARD &amp; HEAL UPDATE</span>
+      <span data-i18n="footer">NO.001-D5 • 3D BOSS UPDATE</span>
       <span id="renderer" class="renderer">Canvas 2D</span>
       <span id="fps">-- fps</span>
     </footer>
@@ -178,7 +219,7 @@
     </div>
     <footer class="homeFoot">
       <span data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</span>
-      <span>NO.001-D3</span>
+      <span>NO.001-D5</span>
     </footer>
   </div>
 

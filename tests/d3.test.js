@@ -169,5 +169,5 @@ test('D3: both languages describe hearts, auto guard and the heal', () => {
   }
   a.match(L.dict('ja')['howto.p3'], /5/);
   a.match(L.dict('en')['howto.p3'], /5 hearts/);
-  a.match(L.dict('ja')['footer'], /NO\.001-D3/);
+  a.match(L.dict('ja')['footer'], /NO\.001-D5/);
 });

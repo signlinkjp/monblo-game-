@@ -309,7 +309,13 @@ def main():
         shot(page, OUT / '13-boss-attack.png')
         page.evaluate("() => MONBLO.boss.setState('defeat')"); page.wait_for_timeout(420)
         shot(page, OUT / '14-boss-defeat.png')
-        check('boss runs GPU shader mesh mode', 'WebGL' in page.evaluate('() => MONBLO.boss.mode'), page.evaluate('() => MONBLO.boss.mode'))
+        boss3d = page.evaluate("""() => ({mode: MONBLO.boss.mode, tris: MONBLO.boss.triCount,
+            meshes: MONBLO.boss.meshCount, proj: MONBLO.boss.debugProjection()})""")
+        pr = boss3d['proj'] or {}
+        upright = bool(pr) and pr['crown'][1] < pr['head'][1] < pr['chin'][1] < pr['ground'][1] and pr['eyeL'][0] < pr['eyeR'][0]
+        check('boss runs the real 3D renderer (WebGL + depth, upright rig)',
+              '3D' in boss3d['mode'] and boss3d['tris'] > 2000 and boss3d['meshes'] >= 8 and upright,
+              {k: boss3d[k] for k in ['mode', 'tris', 'meshes']})
 
         # ---------- Pro gate before the great boss ----------
         page.evaluate("() => MONBLO.setPro(false)")
@@ -443,7 +449,7 @@ def main():
         preview = page.evaluate("""async () => ({native: MONBLO.native.available(),
             buy: await MONBLO.native.purchasePro(), version: MONBLO.version}) """)
         check('C: browser build has no store bridge (safe fallback)',
-              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001d3', preview)
+              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001d5', preview)
         blocked = page.evaluate("""async () => { MONBLO.setPro(false); window.MONBLONative = {isPro: () => true};
             const before = MONBLO.pro; MONBLO.setPro(true); const after = MONBLO.pro;
             const nativePro = await MONBLO.native.isPro(); delete window.MONBLONative; return {before, after, nativePro}; }""")
