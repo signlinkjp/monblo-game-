@@ -102,6 +102,9 @@ test('D5: the shield is redrawn in layers with a gold rim, rune ring and gem', (
 
 test('D5: the build still inlines the 3D renderer into one file', () => {
   const dist = path.join(root, 'dist', 'MONBLO.html');
+  if (!fs.existsSync(dist)) {       // CI runs `npm test` before the build step
+    require('child_process').execFileSync(process.execPath, [path.join(root, 'build.js')], { cwd: root });
+  }
   a.ok(fs.existsSync(dist), 'dist/MONBLO.html exists');
   const built = fs.readFileSync(dist, 'utf8');
   a.ok(built.includes('WebGL2 3D'), 'the built file carries the 3D renderer');
