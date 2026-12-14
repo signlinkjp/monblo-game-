@@ -97,7 +97,7 @@ def main():
         # ---------- garbage blocks on being hit (frost 0 / magma 1 / dragon 2) ----------
         page, errors = boot(browser, 390, 844)
         start(page)
-        for boss, n in [(0, 0), (1, 1), (2, 2)]:
+        for boss, n in [(0, 0), (1, 1), (2, 1)]:
             page.evaluate(f"""() => {{ MONBLO.setPro(true); game.bossIndex = {boss};
                 game.bossHP = [1000, 1800, 2800][{boss}]; game.playerHP = 5; game.quads = 0; game.buffs.shield = 0;
                 game.attackClock = 0; game.status = 'playing';

@@ -437,11 +437,11 @@
         break;
       }
       case 'nextBoss': {
-        sound.startBgm(game.bossIndex);if(game.round===2&&game.bossIndex===0&&game.kills===3)sound.sample('fast',2);
+        sound.startBgm(game.bossIndex);if(game.round===2&&game.bossIndex===0&&game.kills===3)sound.sample('speed',2);
         if (game.mode === 'story' && game.bossIndex === 2 && !pro) { showProGate(); break; }
         if (game.mode === 'endless') toast(L.t('toast.wave', { n: game.wave, kills: game.kills }), 1900);
         else if (game.mode === 'timeattack') toast(L.t('toast.kill', { n: game.kills }), 1500);
-        else toast(settings.lang === 'en' ? 'Next boss!' : '次のボスが出現！', 1600);
+        else toast(game.round>1&&game.bossIndex===0?(settings.lang==='en'?'Speed mode!':'高速モード！'):(settings.lang === 'en' ? 'Next boss!' : '次のボスが出現！'), 1600);
         setBossState('idle');
         break;
       }

@@ -261,7 +261,7 @@
         this.emit('defeat', { boss: defeated, seq, wave: defeatedWave, kills: this.kills, bonus });
         if (this.mode === 'story') {
           if (this.bossIndex === BOSSES.length-1) {if(this.round===1)this.fastSpeed=Math.max(100,Math.round(this.speed*.8));this.round++;this.bossIndex=0;} else this.bossIndex++;
-          this.wave++;this.bossHP=this.boss.hp;this.attackClock=0;this.fallClock=0;this.resetGuardCharges();this.clearBuffs();
+          this.wave=this.round;this.bossHP=this.boss.hp;this.attackClock=0;this.fallClock=0;this.resetGuardCharges();this.clearBuffs();
           this.emit('nextBoss',{boss:this.bossIndex,wave:this.wave,round:this.round,kills:this.kills});
         } else {
           // Endless / time attack: loop the three bosses and keep going.

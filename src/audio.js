@@ -63,7 +63,8 @@
 
     setMuted(m) { this.settings.muted = !!m; if (this.master) this.master.gain.value = m ? 0 : this.settings.volume; }
     setVolume(v) { this.settings.volume = Math.max(0, Math.min(1, v)); if (this.master && !this.settings.muted) this.master.gain.value = this.settings.volume; }
-    setSeEnabled(v) { this.seOn=!!v;if(!v)for(const entry of this.activeSamples){try{entry.source.stop();}catch{}} }
+    setSeEnabled(v) { this.seOn=!!v;if(!v)this.stopSamples(); }
+    stopSamples(){for(const entry of this.activeSamples){try{entry.source.stop();}catch{}}this.activeSamples.clear();}
     setSeVolume(v) { this.seVol = Math.max(0, Math.min(1, v)); if (this.seGain) this.seGain.gain.value = this.seVol; }
     setBgmEnabled(v) { this.bgmOn = !!v; this.setBgmVolume(this.bgmVol); if (!v) this.stopBgm(); }
     setBgmVolume(v) { this.bgmVol = Math.max(0, Math.min(1, v)); if(this.bgmGain){this.bgmGain.gain.cancelScheduledValues(this.ctx.currentTime);this.bgmGain.gain.value=this.bgmOn?this.bgmVol*.30:0;} }
@@ -113,7 +114,7 @@
       const list=(root.MONBLO_SE_MAP||{})[key];if(!list?.length)return false;
       const now=this.ctx.currentTime;if((key==='lock'||key==='rotate')&&now-(this.lastSample[key]??-10)<.065)return true;
       const i=this.sampleCursor[key]||0,buf=this.samples[list[i%list.length]];if(!buf)return false;this.sampleCursor[key]=i+1;this.lastSample[key]=now;
-      if(this.activeSamples.size>=8){const victim=[...this.activeSamples].find(v=>v.priority<priority);if(!victim)return true;try{victim.source.stop();}catch{}this.activeSamples.delete(victim);}
+      if(this.activeSamples.size>=8){const victim=[...this.activeSamples].find(v=>v.priority<priority)||(priority===2?[...this.activeSamples][0]:null);if(!victim)return true;try{victim.source.stop();}catch{}this.activeSamples.delete(victim);}
       const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();source.buffer=buf;gain.gain.value=priority===2?.50:key==='lock'||key==='rotate'?.20:.36;
       source.connect(gain).connect(this.seGain);const entry={source,priority};this.activeSamples.add(entry);source.onended=()=>{this.activeSamples.delete(entry);source.disconnect();gain.disconnect();};source.start();
       if(priority===2&&this.bgmOn&&this.bgmTimer){const g=this.bgmGain.gain;g.cancelScheduledValues(now);g.setTargetAtTime(this.bgmVol*.15,now,.025);g.setTargetAtTime(this.bgmVol*.30,now+.28,.15);}
