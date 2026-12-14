@@ -92,9 +92,9 @@ test('D2/D3: the sword is vertical — long blade, move row, hilt button, grip',
   const inner = body[1];
   const soft = inner.indexOf('id="soft"');
   const left = inner.indexOf('id="left"');
-  const launch = inner.indexOf('id="launch"');
-  a.ok(soft >= 0 && launch >= 0, 'both sword buttons present');
-  a.ok(soft < left && left < launch, 'blade on top, move row in the middle, hilt below');
+  const launch = html.indexOf('id="launch"');
+  a.ok(soft >= 0 && launch >= 0 && inner.indexOf('id="launch"')<0, 'blade on sword, launch outside');
+  a.ok(soft < left && launch < html.indexOf('id="shield"') && html.includes('class="pad launch decorative"'), 'decorative hilt, launch above shield');
   a.ok(/class="moveRow"/.test(inner), 'move row groups ◀ ▶');
   a.ok(!/id="launch"[^>]*>\s*<span>▲/.test(html), 'the hilt button no longer shows ▲');
   a.ok(!/id="shield"[\s\S]{0,400}<small/.test(html), 'the shield has no label text');
@@ -112,10 +112,10 @@ test('D2: the how-to screen lists the new controls in both languages', () => {
   const en = L.dict('en');
   a.ok(/スピードアップ/.test(ja['howto.ctlSoft']));
   a.ok(/一気に配置/.test(ja['howto.ctlDrop']));
-  a.ok(/持ち手/.test(ja['howto.ctlDrop']));
+  a.ok(/盾/.test(ja['howto.ctlDrop']));
   a.ok(/speed/i.test(en['howto.ctlSoft']));
   a.ok(/place at once/i.test(en['howto.ctlDrop']));
-  a.ok(/hilt/i.test(en['howto.ctlDrop']));
+  a.ok(/shield/i.test(en['howto.ctlDrop']));
 });
 
 test('D2: in-game hint and button labels follow the same mapping', () => {

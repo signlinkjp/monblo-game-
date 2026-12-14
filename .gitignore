@@ -3,3 +3,7 @@ __pycache__/
 node_modules/
 shots/
 *.bundle
+
+# User-supplied audio: keep local until rights are verified
+/assets/se/
+/assets/se-map.json

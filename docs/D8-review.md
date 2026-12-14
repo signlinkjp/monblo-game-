@@ -1,0 +1,3 @@
+# D8 review candidate
+
+Story: 10×20, first quad guards, second and later quads recover a heart, cap 5. Mid and great bosses add one neutral block on an unblocked hit. Story loops at fixed faster speed after first great boss. Existing Aegis weapon-specific effect and existing Pro/extra-mode features retained for review. 2D boss, right quick placement. New original BGM and optional local sample mixing. User-provided MP3s intentionally excluded pending license checks. Copy the D8 handoff web-preview/assets/se and se-map.json into local assets to enable samples. Run npm test, npm run build, npm run ios:sync. No native device or signing validation has been performed.

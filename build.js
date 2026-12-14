@@ -20,6 +20,15 @@ for (const f of ['favicon-16.png', 'favicon-32.png', 'icon-180.png', 'icon-192.w
 const art = {};
 for (const n of ['ice', 'lava', 'dragon']) art[n] = dataUri('assets/' + n + '-hi.webp');
 html = html.replace('<script src="src/data.js"></script>', `<script>window.MONBLO_ART=${JSON.stringify(art)};</script>\n<script>${read('src/data.js')}</script>`);
+// Optional locally supplied, license-cleared D8 samples; no network dependency.
+if (fs.existsSync('assets/se-map.json')) {
+  const map=JSON.parse(read('assets/se-map.json')), sounds={};
+  for(const name of new Set(Object.values(map).flat())) {
+    if(!/^se[0-9]{2}\.mp3$/.test(name))throw Error('Invalid sample name');
+    sounds[name]=b64('assets/se/'+name);
+  }
+  html=html.replace('<script src="src/audio.js"></script>', '<script>window.MONBLO_SE_MAP='+JSON.stringify(map)+';window.MONBLO_SE='+JSON.stringify(sounds)+';</script>\n<script src="src/audio.js"></script>');
+}
 for (const n of ['bridge', 'i18n', 'glyphs', 'art', 'engine', 'render', 'monsters', 'fx', 'audio', 'input', 'app']) {
   html = html.replace(`<script src="src/${n}.js"></script>`, `<script>${read('src/' + n + '.js')}</script>`);
 }
