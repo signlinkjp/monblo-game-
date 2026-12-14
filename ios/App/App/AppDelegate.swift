@@ -226,10 +226,12 @@ public class MonbloStorePlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     static let defaultProductId = "jp.signlink.Monblo.pro"
+    private static let purchasesEnabled = false // D10: free single-mode release
 
     private var updatesTask: Task<Void, Never>?
 
     override public func load() {
+        guard Self.purchasesEnabled else { return }
         guard #available(iOS 15.0, *) else { return }
         // Transactions that finish outside a purchase call (Ask to Buy, a
         // second device, a renewal) must still be closed and reported.
@@ -267,6 +269,7 @@ public class MonbloStorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func getProducts(_ call: CAPPluginCall) {
+        guard Self.purchasesEnabled else { call.resolve(["products": [], "diag": "disabled"]); return }
         guard #available(iOS 15.0, *) else {
             call.reject("SK: needs iOS 15", "SK_IOS", nil)
             return
@@ -300,6 +303,7 @@ public class MonbloStorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func entitlement(_ call: CAPPluginCall) {
+        guard Self.purchasesEnabled else { call.resolve(["entitled": false, "diag": "disabled"]); return }
         guard #available(iOS 15.0, *) else {
             call.resolve(["entitled": false, "diag": "SK: needs iOS 15"])
             return
@@ -317,6 +321,7 @@ public class MonbloStorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func purchase(_ call: CAPPluginCall) {
+        guard Self.purchasesEnabled else { call.resolve(["status": "unavailable", "entitled": false, "reason": "disabled"]); return }
         guard #available(iOS 15.0, *) else {
             call.reject("SK: needs iOS 15", "SK_IOS", nil)
             return
@@ -373,6 +378,7 @@ public class MonbloStorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func restore(_ call: CAPPluginCall) {
+        guard Self.purchasesEnabled else { call.resolve(["entitled": false, "diag": "disabled"]); return }
         guard #available(iOS 15.0, *) else {
             call.resolve(["entitled": false, "diag": "SK: needs iOS 15"])
             return
@@ -403,6 +409,7 @@ public class MonbloStorePlugin: CAPPlugin, CAPBridgedPlugin {
        In-App Purchase is approved. A production receipt, or a build where
        Apple already returns the product, never sees it. */
     @objc public func previewState(_ call: CAPPluginCall) {
+        guard Self.purchasesEnabled else { call.resolve(["available": false, "enabled": false, "pro": false]); return }
         let id = productId(call)
         Task {
             let state = await MonbloProPreview.currentState(id)
@@ -419,6 +426,7 @@ public class MonbloStorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func preview(_ call: CAPPluginCall) {
+        guard Self.purchasesEnabled else { call.resolve(["available": false, "enabled": false, "pro": false]); return }
         let want = call.getBool("enabled") ?? false
         let id = productId(call)
         Task {

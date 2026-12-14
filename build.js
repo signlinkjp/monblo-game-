@@ -13,7 +13,7 @@ css = css.replace(/url\('\.\.\/assets\/arena\.webp'\)/, `url('${dataUri('assets/
 html = html.replace('<link rel="stylesheet" href="src/style.css">', `<style>${css}</style>`);
 
 // page icons (favicon / apple-touch / in-game marks)
-for (const f of ['favicon-16.png', 'favicon-32.png', 'icon-180.png', 'icon-192.webp']) {
+for (const f of ['favicon-16.png', 'favicon-32.png', 'icon-180.png', 'icon-192.webp', 'home-wordmark.webp']) {
   html = html.split(`assets/icon/${f}`).join(dataUri(`assets/icon/${f}`));
 }
 

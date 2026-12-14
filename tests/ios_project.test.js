@@ -140,12 +140,10 @@ test('iOS: docs record the ids that this project actually uses', () => {
   }
 });
 
-test('iOS: the built page keeps the CSP and the preview row hooks', () => {
-  const html = read('index.html');
-  a.match(html, /id="proPreviewRow" hidden/);
-  a.match(html, /id="proPreviewToggle"/);
+test('D10: no purchase UI or preview switch; native purchase flag disabled', () => {
+  const html = read('index.html'), app=read('src/app.js'), swift=read('ios/App/App/AppDelegate.swift');
+  a.doesNotMatch(html, /id="(?:proPreviewRow|proPreviewToggle|proGate|homePro)"/);
   a.match(html, /connect-src 'none'/);
-  const app = read('src/app.js');
-  a.match(app, /wirePreviewRow\(\);/);
-  a.match(app, /B\.previewAvailable\(\)/);
+  a.doesNotMatch(app, /B\.(?:purchasePro|restorePro|isPro|previewAvailable|previewPro)\(/);
+  a.match(swift, /private static let purchasesEnabled = false/);
 });

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MONBLO!!">
 <meta name="description" content="MONBLO!! — 逆重力武器ブロックバトル。ブロックで武器を鍛えてボスを討て。">
-<title>MONBLO!! | No.001-D9</title>
+<title>MONBLO!! | No.001-D10</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icon/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon/icon-180.png">
@@ -153,7 +153,7 @@
     </section>
 
     <footer>
-      <span data-i18n="footer">NO.001-D9 • BATTLE UPDATE</span>
+      <span data-i18n="footer">NO.001-D10 • BATTLE UPDATE</span>
       <span id="renderer" class="renderer">Canvas 2D</span>
       <span id="fps">-- fps</span>
     </footer>
@@ -175,11 +175,8 @@
   <div id="home" class="screen fullScreen home" hidden>
     <header class="homeTop">
       <div class="homeBrand">
-        <img class="homeIcon" src="assets/icon/favicon-32.png" width="34" height="34" alt="" decoding="async">
-        <div>
-          <small data-i18n="app.tagline">逆重力武器バトル</small>
-          <h1>MONBLO<span>!!</span><b id="homeProBadge" class="proBadge" hidden>PRO</b></h1>
-        </div>
+        <h1 class="homeWordmark"><img src="assets/icon/home-wordmark.webp" alt="MONBLO!!" width="945" height="242" decoding="async"></h1>
+        <p class="homeSubtitle">Monster block battle</p>
       </div>
       <button id="homeSettings" class="tool" data-i18n-aria="nav.settings" aria-label="設定">⚙</button>
     </header>
@@ -188,30 +185,10 @@
     <div class="homeGrid">
       <button id="homeHowto" class="homeBtn" data-i18n="home.howto">遊び方</button>
       <button id="homeSettings2" class="homeBtn" data-i18n="home.settings">設定</button>
-      <button id="homePro" class="homeBtn pro" data-i18n="home.pro">プロモード</button>
       <button id="homeShare" class="homeBtn" data-i18n="home.share">シェア</button>
     </div>
-    <div class="modeBox">
-      <small data-i18n="home.modes">追加モード</small>
-      <div class="modeRow">
-        <button class="modeCard" data-mode="endless">
-          <span class="modeName" data-i18n="mode.endless">エンドレス</span>
-          <small class="modeDesc" data-i18n="mode.endless.desc">倒すほどボスが強化</small>
-          <b class="lock" data-i18n="mode.locked">PRO限定</b>
-          <small class="modeBest"></small>
-        </button>
-        <button class="modeCard" data-mode="timeattack">
-          <span class="modeName" data-i18n="mode.timeattack">タイムアタック</span>
-          <small class="modeDesc" data-i18n="mode.timeattack.desc">120秒で何体倒せるか</small>
-          <b class="lock" data-i18n="mode.locked">PRO限定</b>
-          <small class="modeBest"></small>
-        </button>
-      </div>
-      <p class="note" id="homeModesNote" data-i18n="home.modesNote">大ボスへの挑戦と追加モードはプロモードで解放。</p>
-    </div>
     <footer class="homeFoot">
-      <span data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</span>
-      <span>NO.001-D9</span>
+      <span>NO.001-D10</span>
     </footer>
   </div>
 
@@ -225,22 +202,20 @@
     </header>
     <div class="sheetBody">
       <p data-i18n="howto.p1">ブロックは下から上へ。横一列を完成させると武器が鍛造され、ボスへ飛んで攻撃します。</p>
-      <p data-i18n="howto.p2">左の剣は上下のボタンで操作します。剣先（上）のボタン長押しで上昇スピードアップ、持ち手（下）のボタンで一気に配置。右の盾はタップで回転します。</p>
+      <p data-i18n="howto.p2">左の剣は左右移動と長押し加速。右の盾で回転し、盾の上の金色ボタンで一気に配置します。</p>
       <div class="ctlBox">
         <h3 data-i18n="howto.controlsTitle">操作</h3>
         <ul class="ctlList">
           <li data-i18n="howto.ctlMove">◀ ▶：左右移動（長押しで連続移動）</li>
           <li data-i18n="howto.ctlSoft">剣先の上ボタン ↑：長押しでスピードアップ（上昇が速くなる）</li>
-          <li data-i18n="howto.ctlDrop">剣の持ち手の下ボタン ↓：一気に配置（その場で上まで上げて置く）</li>
+          <li data-i18n="howto.ctlDrop">盾の上の金色ボタン ↑：一気に配置（その場で上まで上げて置く）</li>
           <li data-i18n="howto.ctlShield">右の盾：タップで回転。防御は4ライン同時消しで自動</li>
         </ul>
         <p class="note" data-i18n="howto.ctlKeys">キーボード：← → 移動／↑ 長押しで加速／↓・Space で一気に配置／X 回転</p>
       </div>
-      <p data-i18n="howto.p3">HPは5個。敵の攻撃を受けるとハートが1個減ります。4ライン同時消しを2回で次の攻撃を自動防御（被害ゼロ）、4回で防御しながらHPが1個回復します。中ボスは3回／5回、大ボスは4回／6回です。</p>
+      <p data-i18n="howto.p3">HPは5個。攻撃間隔内の4ライン同時消し1回目で自動防御、2回目以降は毎回HP+1（上限5）。中・大ボスの被弾でお邪魔1個。通常ラインで消去。攻撃後はカウントをリセット。</p>
       <p data-i18n="howto.p4">7種の武器はそれぞれ固有の効果を持ちます。消去に最も多く含まれる武器で攻撃し、同数ならIDの小さい武器が選ばれます。4ライン以上で必殺技演出。</p>
-      <p data-i18n="howto.p5">小ボス・中ボスは無料。大ボス「ドラゴ」と追加モードはプロモードで解放されます。</p>
-      <p data-i18n="howto.p6">エンドレス：撃破するたびに次のボスが強化されてループします。倒した数とウェーブ、スコアのベストを記録。</p>
-      <p data-i18n="howto.p7">タイムアタック：120秒のカウントダウンで何体倒せるかを競います。終了時にスコアとベストを表示。</p>
+      <p data-i18n="howto.p5">全3ボスを無料でプレイ。1周目は自動上昇速度固定。大ボス撃破後の2周目から高速モードになり、以後はその速度を維持します。</p>
     </div>
   </section>
 
@@ -296,11 +271,9 @@
       </div>
       <div class="group">
         <button id="openPrivacy" class="homeBtn" data-i18n="settings.privacy">プライバシーポリシー</button>
-        <label class="row" id="proPreviewRow" hidden><span data-i18n="pro.previewToggle">テスト用：プロモードをプレビュー（TestFlightのみ）</span><input id="proPreviewToggle" type="checkbox"></label>
-        <label class="row devRow"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle" type="checkbox"></label>
-        <p class="note" data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</p>
         <p class="note" id="audioState" data-i18n="audio.locked">音：未解禁（最初のタップで有効）</p>
         <p class="note" data-i18n="settings.saved">設定はこの端末に保存されます。</p>
+        <p id="settingsContact" class="note contactNote" data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</p>
       </div>
     </div>
   </section>
@@ -318,42 +291,6 @@
       <p class="note">t.maks.ts@gmail.com</p>
     </div>
   </section>
-
-  <!-- ================= PRO ================= -->
-  <section id="pro" class="screen sheet" hidden>
-    <header class="sheetTop">
-      <button class="back" data-back data-i18n="nav.back">戻る</button>
-      <h2 data-i18n="pro.title">pro.title</h2>
-      <button class="homeLink icon" data-settings data-i18n-aria="nav.settings" aria-label="設定">⚙</button>
-      <button class="homeLink icon" data-home data-i18n-aria="nav.home" aria-label="ホーム">⌂</button>
-    </header>
-    <div class="sheetBody proBody">
-      <p class="lead" data-i18n="pro.lead">大ボス「ドラゴ」への挑戦権と、追加ゲームモードを解放します。</p>
-      <ul class="freeList"><li data-i18n="pro.free">無料で遊べる範囲</li></ul>
-      <ul class="plusList">
-        <li data-i18n="pro.plus1">ドラゴ（大ボス）への挑戦権</li>
-        <li data-i18n="pro.plus2">追加モード：エンドレス／タイムアタック</li>
-        <li data-i18n="pro.plus3">プロモード表示とシェア用バッジ</li>
-      </ul>
-      <p id="proPending" class="note pendingNote" hidden></p>
-      <button id="proCta" class="bigStart" data-i18n="pro.cta">プロモードを有効にする</button>
-      <button id="proRestore" class="homeBtn" hidden data-i18n="pro.restore">購入を復元</button>
-      <p id="proPreviewNote" class="note previewNote"></p>
-      <p id="proState" class="note"></p>
-      <label class="row devRow"><span data-i18n="pro.dev">検証用：プロ状態を切り替える（テスト用）</span><input id="proToggle2" type="checkbox"></label>
-      <p class="note" data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</p>
-    </div>
-  </section>
-
-  <!-- ================= PRO GATE (in game) ================= -->
-  <div id="proGate" class="modal" hidden>
-    <div class="modalCard">
-      <h2 data-i18n="pro.gateTitle">ここから先はプロモード</h2>
-      <p data-i18n="pro.gateBody">大ボス「ドラゴ」はプロモード限定です。</p>
-      <button id="gateContinue" class="bigStart" data-i18n="pro.gateContinue">プロモードで続ける</button>
-      <button id="gateHome" class="mini" data-i18n="pro.gateBack">ホームへ戻る</button>
-    </div>
-  </div>
 
   <canvas id="fx" aria-hidden="true"></canvas>
 </main>

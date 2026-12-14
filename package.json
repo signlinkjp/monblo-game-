@@ -9,7 +9,7 @@
     "ios:sync": "node build.js && npx cap sync ios",
     "ios:add": "npx cap add ios",
     "ios:open": "npx cap open ios",
-    "test:browser": "python3 tests/browser_b.py",
+    "test:browser": "python3 tests/d10_browser.py",
     "measure": "python3 tests/perf15.py"
   },
   "dependencies": {

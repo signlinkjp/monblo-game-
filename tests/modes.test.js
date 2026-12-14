@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const a = require('node:assert/strict');
 const { Game, WEAPONS, BOSSES, MODES, bossForWave, killBonus, mergeRecord } = require('../src/engine');
 const D = require('../src/data');
-const make = (opts = {}) => new Game({ rng: () => .5, ...opts });
+const make = (opts = {}) => new Game({ rng: () => .5, developmentModes: true, ...opts });
 
 // Clear one line with a chosen dominant weapon (same helper style as the B tests).
 function clearWith(g, id, lines = 1) {

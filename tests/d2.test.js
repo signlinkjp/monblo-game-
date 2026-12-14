@@ -122,7 +122,7 @@ test('D2: in-game hint and button labels follow the same mapping', () => {
   for (const lang of ['ja', 'en']) {
     const d = L.dict(lang);
     a.ok(/↑/.test(d['game.hintDrop']), lang + ' hint shows ↑');
-    a.ok(/↓/.test(d['game.hintDrop']), lang + ' hint shows ↓');
+    a.ok(/盾上|gold ↑/.test(d['game.hintDrop']), lang + ' hint shows new placement button');
     a.ok(d['game.soft'] && d['game.drop'], lang + ' button labels');
     a.ok(d['game.softAria'] && d['game.dropAria'], lang + ' aria labels');
   }

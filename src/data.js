@@ -7,49 +7,49 @@
 
   const WEAPONS = [
     {
-      id: 0, type: 'I', name: '蒼晶槍', nameEn: 'Azure Frost Spear', elementEn: 'Ice', roleEn: 'Pierce', element: '氷', role: '貫通', special: '氷晶貫通槍', specialEn: 'Glacial Piercer',
+      id: 0, type: 'I', name: '蒼晶槍', nameEn: 'Azure Frost Spear', elementEn: 'Ice', roleEn: 'Pierce', element: '氷', role: '貫通', attack: 'アイスランス', attackEn: 'Ice Lance', special: 'フロストピアス', specialEn: 'Frost Pierce',
       color: '#54c9e5', core: '#0d3b52', edge: '#e8fbff', glyph: 'spear',
       shape: [[0, 0], [1, 0], [2, 0], [3, 0]],
       mult: 1.10, hits: 'pierce',
       desc: '貫通・攻撃+10%'
     },
     {
-      id: 1, type: 'O', name: '黄金守護盾', nameEn: 'Golden Aegis', elementEn: 'Light', roleEn: 'Light strike', element: '光', role: '光属性攻撃', special: '聖光反射陣', specialEn: 'Aegis Radiance',
+      id: 1, type: 'O', name: '黄金守護盾', nameEn: 'Golden Aegis', elementEn: 'Light', roleEn: 'Light strike', element: '光', role: '光属性攻撃', attack: 'ライトバッシュ', attackEn: 'Light Bash', special: 'ホーリーバースト', specialEn: 'Holy Burst',
       color: '#c9a35a', core: '#3a2b12', edge: '#fff1c9', glyph: 'shield',
       shape: [[0, 0], [1, 0], [0, 1], [1, 1]],
       mult: 0.75, hits: 'single',
       desc: '攻撃75%・防御は4ライン同時消し共通'
     },
     {
-      id: 2, type: 'T', name: '紫鋼戦槌', nameEn: 'Violet Steel Maul', elementEn: 'Earth', roleEn: 'Armour Break', element: '土', role: '装甲破壊', special: '大地粉砕撃', specialEn: 'Tectonic Crush',
+      id: 2, type: 'T', name: '紫鋼戦槌', nameEn: 'Violet Steel Maul', elementEn: 'Earth', roleEn: 'Armour Break', element: '土', role: '装甲破壊', attack: 'ロックスマッシュ', attackEn: 'Rock Smash', special: 'アースクラッシュ', specialEn: 'Earth Crush',
       color: '#a98ad2', core: '#2c2140', edge: '#efe2ff', glyph: 'hammer',
       shape: [[0, 0], [1, 0], [2, 0], [1, 1]],
       mult: 1.00, hits: 'single', buff: 'hammer',
       desc: '攻撃・次のライン攻撃+15%(1回)'
     },
     {
-      id: 3, type: 'L', name: '紅蓮戦斧', nameEn: 'Crimson War Axe', elementEn: 'Flame', roleEn: 'Heavy Strike', element: '炎', role: '重量攻撃', special: '紅蓮爆砕斬', specialEn: 'Crimson Detonation',
+      id: 3, type: 'L', name: '紅蓮戦斧', nameEn: 'Crimson War Axe', elementEn: 'Flame', roleEn: 'Heavy Strike', element: '炎', role: '重量攻撃', attack: 'フレイムアックス', attackEn: 'Flame Axe', special: 'ファイアブレイク', specialEn: 'Fire Break',
       color: '#d86d42', core: '#3d170e', edge: '#ffe0c4', glyph: 'axe',
       shape: [[0, 0], [0, 1], [0, 2], [1, 2]],
       mult: 1.15, hits: 'single', fire: true,
       desc: '攻撃+15%（炎の追加打撃表示）'
     },
     {
-      id: 4, type: 'J', name: '疾風ブーメラン', nameEn: 'Gale Boomerang', elementEn: 'Wind', roleEn: 'Round Trip', element: '風', role: '往復攻撃', special: '疾風双翼刃', specialEn: 'Gale Twin Wings',
+      id: 4, type: 'J', name: '疾風ブーメラン', nameEn: 'Gale Boomerang', elementEn: 'Wind', roleEn: 'Round Trip', element: '風', role: '往復攻撃', attack: 'ウィンドカッター', attackEn: 'Wind Cutter', special: 'ゲイルツイン', specialEn: 'Gale Twin',
       color: '#b6d6db', core: '#20383d', edge: '#f2ffff', glyph: 'boomerang',
       shape: [[1, 0], [1, 1], [0, 2], [1, 2]],
       mult: 1.00, hits: 'boomerang', split: [0.6, 0.4],
       desc: '攻撃を60%+40%の2ヒットに分割'
     },
     {
-      id: 5, type: 'S', name: '翡翠魔弓', nameEn: 'Jade Arc Bow', elementEn: 'Wood', roleEn: 'Ranged', element: '樹', role: '遠距離・弱点攻撃', special: '翡翠流星矢', specialEn: 'Jade Meteor Volley',
+      id: 5, type: 'S', name: '翡翠魔弓', nameEn: 'Jade Arc Bow', elementEn: 'Wood', roleEn: 'Ranged', element: '樹', role: '遠距離・弱点攻撃', attack: 'ジェイドアロー', attackEn: 'Jade Arrow', special: 'メテオアロー', specialEn: 'Meteor Arrow',
       color: '#47b88d', core: '#0f3a2c', edge: '#dcfff2', glyph: 'bow',
       shape: [[1, 0], [2, 0], [0, 1], [1, 1]],
       mult: 1.10, hits: 'arrow', split: [1 / 3, 1 / 3, 1 / 3],
       desc: '攻撃+10%・光の照準から矢を発射'
     },
     {
-      id: 6, type: 'Z', name: '雷鳴魔剣', nameEn: 'Thunder Blade', elementEn: 'Thunder', roleEn: 'Multi Slash', element: '雷', role: '連続斬撃', special: '雷神天昇斬', specialEn: 'Thunder God Rising',
+      id: 6, type: 'Z', name: '雷鳴魔剣', nameEn: 'Thunder Blade', elementEn: 'Thunder', roleEn: 'Multi Slash', element: '雷', role: '連続斬撃', attack: 'サンダースラッシュ', attackEn: 'Thunder Slash', special: 'ボルトストライク', specialEn: 'Bolt Strike',
       color: '#dfc55e', core: '#3b3208', edge: '#fffbd8', glyph: 'sword',
       shape: [[0, 0], [1, 0], [1, 1], [2, 1]],
       mult: 1.05, hits: 'slash', split: [0.6, 0.4],

@@ -1,5 +1,5 @@
 {
-  "status": "design-only, not runtime implementation",
+  "status": "D10 runtime move names; weapon identity and damage values retained",
   "baseCommit": "ccbe5357e2b93d79d0e6089e078250f0ac0c777c",
   "weapons": [
     {
@@ -8,7 +8,7 @@
       "name": "蒼晶槍",
       "element": "氷",
       "role": "貫通",
-      "special": "氷晶貫通槍",
+      "special": "フロストピアス",
       "cells": [
         [
           0,
@@ -28,7 +28,10 @@
         ]
       ],
       "color": "#54c9e5",
-      "damageMultiplier": 1.1
+      "damageMultiplier": 1.1,
+      "attack": "アイスランス",
+      "attackEn": "Ice Lance",
+      "specialEn": "Frost Pierce"
     },
     {
       "id": 1,
@@ -36,7 +39,7 @@
       "name": "黄金守護盾",
       "element": "光",
       "role": "防御・反射",
-      "special": "聖光反射陣",
+      "special": "ホーリーバースト",
       "cells": [
         [
           0,
@@ -56,7 +59,10 @@
         ]
       ],
       "color": "#c9a35a",
-      "damageMultiplier": 0.75
+      "damageMultiplier": 0.75,
+      "attack": "ライトバッシュ",
+      "attackEn": "Light Bash",
+      "specialEn": "Holy Burst"
     },
     {
       "id": 2,
@@ -64,7 +70,7 @@
       "name": "紫鋼戦槌",
       "element": "土",
       "role": "装甲破壊",
-      "special": "大地粉砕撃",
+      "special": "アースクラッシュ",
       "cells": [
         [
           0,
@@ -84,7 +90,10 @@
         ]
       ],
       "color": "#a98ad2",
-      "damageMultiplier": 1
+      "damageMultiplier": 1,
+      "attack": "ロックスマッシュ",
+      "attackEn": "Rock Smash",
+      "specialEn": "Earth Crush"
     },
     {
       "id": 3,
@@ -92,7 +101,7 @@
       "name": "紅蓮戦斧",
       "element": "炎",
       "role": "重量攻撃",
-      "special": "紅蓮爆砕斬",
+      "special": "ファイアブレイク",
       "cells": [
         [
           0,
@@ -112,7 +121,10 @@
         ]
       ],
       "color": "#d86d42",
-      "damageMultiplier": 1.15
+      "damageMultiplier": 1.15,
+      "attack": "フレイムアックス",
+      "attackEn": "Flame Axe",
+      "specialEn": "Fire Break"
     },
     {
       "id": 4,
@@ -120,7 +132,7 @@
       "name": "疾風ブーメラン",
       "element": "風",
       "role": "往復攻撃",
-      "special": "疾風双翼刃",
+      "special": "ゲイルツイン",
       "cells": [
         [
           1,
@@ -140,7 +152,10 @@
         ]
       ],
       "color": "#b6d6db",
-      "damageMultiplier": 1
+      "damageMultiplier": 1,
+      "attack": "ウィンドカッター",
+      "attackEn": "Wind Cutter",
+      "specialEn": "Gale Twin"
     },
     {
       "id": 5,
@@ -148,7 +163,7 @@
       "name": "翡翠魔弓",
       "element": "樹",
       "role": "遠距離・弱点攻撃",
-      "special": "翡翠流星矢",
+      "special": "メテオアロー",
       "cells": [
         [
           1,
@@ -168,7 +183,10 @@
         ]
       ],
       "color": "#47b88d",
-      "damageMultiplier": 1.1
+      "damageMultiplier": 1.1,
+      "attack": "ジェイドアロー",
+      "attackEn": "Jade Arrow",
+      "specialEn": "Meteor Arrow"
     },
     {
       "id": 6,
@@ -176,7 +194,7 @@
       "name": "雷鳴魔剣",
       "element": "雷",
       "role": "連続斬撃",
-      "special": "雷神天昇斬",
+      "special": "ボルトストライク",
       "cells": [
         [
           0,
@@ -196,7 +214,10 @@
         ]
       ],
       "color": "#dfc55e",
-      "damageMultiplier": 1.05
+      "damageMultiplier": 1.05,
+      "attack": "サンダースラッシュ",
+      "attackEn": "Thunder Slash",
+      "specialEn": "Bolt Strike"
     }
   ]
 }

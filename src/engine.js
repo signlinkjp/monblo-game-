@@ -15,14 +15,15 @@
     PLAYER_MAX_HP, QUAD_LINES } = D;
 
   class Game {
-    constructor({ width = 10, height = 20, rng = Math.random, onEvent = () => {}, mode = 'story' } = {}) {
+    constructor({ width = 10, height = 20, rng = Math.random, onEvent = () => {}, mode = 'story', developmentModes = false } = {}) {
       Object.assign(this, { width, height, rng, onEvent });
-      this.mode = D.isMode(mode) ? mode : 'story';
+      this.developmentModes = developmentModes === true;
+      this.mode = this.developmentModes && D.isMode(mode) ? mode : 'story';
       this.reset();
     }
 
     reset(mode = this.mode) {
-      this.mode = D.isMode(mode) ? mode : 'story';
+      this.mode = this.developmentModes && D.isMode(mode) ? mode : 'story';
       this.board = Array.from({ length: this.height }, () => Array(this.width).fill(-1));
       this.bag = [];
       this.queue = [];
@@ -59,7 +60,7 @@
     }
     get level() { return this.bossIndex + 1; }
     get isMode() { return this.mode !== 'story'; }
-    get speed() { if(this.fastSpeed!==null)return this.fastSpeed; return Math.max(210, 720 - this.bossIndex * 100 - Math.floor(this.lines / 6) * 40); }
+    get speed() { if(this.mode==='story')return this.round===1?720:576; return Math.max(210, 720 - this.bossIndex * 100 - Math.floor(this.lines / 6) * 40); }
     get maxHP() { return PLAYER_MAX_HP; }
 
     /* No.001-D3: the shield lights up once guardAt 4-line clears are stored;
@@ -260,7 +261,7 @@
         if (bonus) this.score += bonus;
         this.emit('defeat', { boss: defeated, seq, wave: defeatedWave, kills: this.kills, bonus });
         if (this.mode === 'story') {
-          if (this.bossIndex === BOSSES.length-1) {if(this.round===1)this.fastSpeed=Math.max(100,Math.round(this.speed*.8));this.round++;this.bossIndex=0;} else this.bossIndex++;
+          if (this.bossIndex === BOSSES.length-1) {if(this.round===1)this.fastSpeed=576;this.round++;this.bossIndex=0;} else this.bossIndex++;
           this.wave=this.round;this.bossHP=this.boss.hp;this.attackClock=0;this.fallClock=0;this.resetGuardCharges();this.clearBuffs();
           this.emit('nextBoss',{boss:this.bossIndex,wave:this.wave,round:this.round,kills:this.kills});
         } else {
