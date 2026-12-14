@@ -1,5 +1,5 @@
 'use strict';
-/* MONBLO!! No.001-C — app shell.
+/* MONBLO!! No.001-D3 — app shell.
    Screens: opening -> home -> game, with sheets for how-to / settings /
    privacy / Pro and a Pro gate before the great boss. No.001-C adds the two
    Pro modes (endless / time attack), best-score storage and the native store
@@ -18,7 +18,8 @@
   // ---------- settings ----------
   const DEFAULTS = {
     muted: false, volume: .7, bgm: true, bgmVol: .55, se: true, seVol: .7,
-    vibrate: true, effects: true, quality: 1, lang: 'ja', font: 's', pro: false
+    vibrate: true, effects: true, quality: 1, lang: 'ja', font: 's', pro: false,
+    name: ''                   // No.001-D3: player name, kept on this device
   };
   let settings = { ...DEFAULTS };
   try {
@@ -47,7 +48,6 @@
   const sound = new MonbloSound.Sound({ muted: settings.muted, volume: settings.volume });
   const controls = new MonbloControls.Controls(game, {
     enabled: () => running && !paused && game.status === 'playing' && current === 'game',
-    onGuard: (on) => { if (on) { toast(L.t('toast.near'), 800); } },
     onTap: (kind) => { if (kind === 'launch') MonbloSound.Haptics.pulse(settings.vibrate ? 8 : 0); }
   });
 
@@ -69,7 +69,8 @@
     game, renderer, boss, fx, sound, get screen() { return current; },
     get pro() { return pro; }, setPro, ui: { show, openSheet, closeSheet, start, pause, restart, home, share, startMode },
     startMode: (m) => startMode(m),
-    settings: () => ({ ...settings }), version: 'no001d2', native: B,
+    settings: () => ({ ...settings }), version: 'no001d3', native: B,
+    get playerName() { return playerName(); },
     get mode() { return mode; }, get records() { return JSON.parse(JSON.stringify(records)); }
   };
 
@@ -216,7 +217,20 @@
       $('rank').textContent = rankLabel();
     }
     setText('bossHP', `HP ${game.bossHP}/${b.hp}`);
-    setText('playerHP', String(game.playerHP));
+    // No.001-D3: five hearts, the shield charge and the heal charge.
+    const max = game.maxHP;
+    setText('playerHP', '♥'.repeat(game.playerHP) + '♡'.repeat(Math.max(0, max - game.playerHP)));
+    $('playerHP').setAttribute('aria-label', `HP ${game.playerHP}/${max}`);
+    setText('playerName', playerName());
+    const guardAt = game.guardAt, healAt = game.healAt;
+    setText('guardText', `${Math.min(game.quads, guardAt)}/${guardAt}`);
+    setText('healText', `${Math.min(game.quads, healAt)}/${healAt}`);
+    $('guardProgress').classList.toggle('ready', game.guard);
+    $('shield').classList.toggle('ready', game.guard);
+    $('healProgress').classList.toggle('full', game.playerHP >= max);
+    const leftMs = Math.max(0, b.interval - game.attackClock);
+    setText('seconds', Math.ceil(leftMs / 1000) + 's');
+    $('seconds').classList.toggle('near', leftMs <= 5000 && game.status === 'playing' && running);
     if (game.mode === 'story') {
       setText('stage', `${game.level} / 3`);
       $('stage').classList.remove('low');
@@ -231,21 +245,20 @@
     setText('combo', game.combo ? '×' + game.combo : '—');
     setText('lines', String(game.lines));
     $('bossBar').style.width = `${(game.bossHP / b.hp) * 100}%`;
-    $('playerBar').style.width = game.playerHP + '%';
     $('enemyBar').style.width = Math.min(100, (game.attackClock / b.interval) * 100) + '%';
-    if (game.piece) {
-      const w = WEAPONS[game.piece.id];
-      setText('weapon', L.weapon(w));
-      setText('weaponMeta', `${L.element(w)}・${L.role(w)} ×${w.mult.toFixed(2)}`);
-      setText('weaponSpecial', L.t('weapon.special', { name: L.special(w) }));
-    }
     $('buffHammer').classList.toggle('on', game.buffs.hammer > 0);
     $('buffShield').classList.toggle('on', game.buffs.shield > 0);
     if (now > toastUntil) {
-      const near = game.attackClock > b.interval - 2200 && game.status === 'playing' && running;
+      const near = leftMs < 5000 && game.status === 'playing' && running;
       $('warn').textContent = near ? L.t('toast.near') : '';
     }
     $('renderer').textContent = renderer.mode;
+  }
+
+  // Player name from the settings sheet (No.001-D3); falls back to "騎士".
+  function playerName() {
+    const n = String(settings.name || '').trim();
+    return n ? n.slice(0, 12) : L.t('hud.knight');
   }
 
   function drawMini(cv, id) {
@@ -299,7 +312,7 @@
     ctx.fillStyle = 'rgba(190,230,250,.85)';
     ctx.font = '700 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('7 WEAPONS  ·  3 BOSSES  ·  9 × 16', W / 2, 78);
+    ctx.fillText('7 WEAPONS  ·  3 BOSSES  ·  10 × 17', W / 2, 78);
     if (pro) {
       ctx.fillStyle = '#ffd479';
       ctx.font = '900 9px system-ui, sans-serif';
@@ -307,8 +320,9 @@
     }
   }
 
+  // No.001-D3: the NEXT column shows the three coming shapes only (no text).
   function renderNext() {
-    const key = game.queue.slice(0, 3).join(',') + '|' + settings.lang;
+    const key = game.queue.slice(0, 3).join(',');
     const box = $('next');
     if (box.dataset.key === key) return;
     box.dataset.key = key;
@@ -316,10 +330,9 @@
       const row = document.createElement('div');
       row.className = 'nextRow';
       const cv = document.createElement('canvas');
+      cv.setAttribute('aria-label', L.weapon(WEAPONS[id]));
       drawMini(cv, id);
-      const sp = document.createElement('span');
-      sp.textContent = L.weapon(WEAPONS[id]);
-      row.append(cv, sp);
+      row.append(cv);
       return row;
     }));
   }
@@ -388,16 +401,29 @@
       case 'enemy': {
         boss.setState('attack');
         setBossState('attack');
-        $('app').classList.remove('hurt'); void $('app').offsetWidth; $('app').classList.add('hurt');
-        if (e.perfect) {
-          sound.perfect(); toast((settings.lang === 'en' ? 'PERFECT GUARD! counter ' : 'ジャスト防御！ 反撃 ') + D.PERFECT_COUNTER, 1500);
+        // No.001-D3: stored 4-line charges block the hit completely.
+        if (e.guard) {
+          sound.guard();
+          toast(L.t('toast.guarded'), 1500);
           MonbloSound.Haptics.pulse(settings.vibrate ? [10, 20, 30] : 0);
-        } else if (e.guard) {
-          sound.guard(); toast((settings.lang === 'en' ? 'Guarded ' : '盾で防御 ') + '−' + e.damage, 1400);
+        } else if (e.aegis) {
+          sound.guard();
+          toast(L.t('toast.aegis'), 1500);
         } else {
-          sound.hurt(); toast((settings.lang === 'en' ? 'Hit ' : '被弾 ') + '−' + e.damage, 1400);
+          $('app').classList.remove('hurt'); void $('app').offsetWidth; $('app').classList.add('hurt');
+          sound.hurt(); toast(L.t('toast.hit', { n: e.damage }), 1400);
           MonbloSound.Haptics.pulse(settings.vibrate ? [40, 30, 40] : 0);
         }
+        break;
+      }
+      case 'guardReady': {
+        sound.shieldReady();
+        toast(L.t('toast.guardReady'), 1600);
+        break;
+      }
+      case 'heal': {
+        sound.heal();
+        toast(e.amount > 0 ? L.t('toast.heal') : L.t('toast.healFull'), 1500);
         break;
       }
       case 'defeat': {
@@ -416,7 +442,6 @@
         setBossState('idle');
         break;
       }
-      case 'guard': if (e.active) sound.guard(); break;
       case 'buff': {
         if (e.granted) {
           sound.buff();
@@ -497,8 +522,9 @@
     const r = wrap.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const availW = Math.max(60, r.width - 6), availH = Math.max(100, r.height - 6);
-    let h = availH, w = h * 9 / 16;
-    if (w > availW) { w = availW; h = w * 16 / 9; }
+    const ratio = game.width / game.height;      // No.001-D3: 10 x 17
+    let h = availH, w = h * ratio;
+    if (w > availW) { w = availW; h = w / ratio; }
     $('board').style.width = Math.round(w) + 'px';
     $('board').style.height = Math.round(h) + 'px';
   }
@@ -670,6 +696,7 @@
     $('seOn').checked = settings.se;
     $('seVol').value = Math.round(settings.seVol * 100);
     $('vibOn').checked = settings.vibrate;
+    $('playerNameInput').value = settings.name || '';
     $('fxMode').value = settings.effects ? 'full' : 'light';
     $('qualityMode').value = settings.quality ? 'high' : 'low';
     refreshSoundButton();
@@ -753,6 +780,12 @@
   $('seOn').onchange = (e) => { settings.se = e.target.checked; sound.setSeEnabled(settings.se); refreshSoundButton(); saveSettings(); updateAudioNote(); };
   $('seVol').oninput = (e) => { settings.seVol = e.target.value / 100; sound.setSeVolume(settings.seVol); saveSettings(); };
   $('vibOn').onchange = (e) => { settings.vibrate = e.target.checked; MonbloSound.Haptics.enabled = settings.vibrate; saveSettings(); updateAudioNote(); };
+  // No.001-D3: the player name is stored on the device and shown in the HUD.
+  $('playerNameInput').oninput = (e) => {
+    settings.name = String(e.target.value || '').replace(/[\r\n]/g, ' ').slice(0, 12);
+    saveSettings();
+    hudCache.playerName = null;
+  };
   $('fxMode').onchange = (e) => { settings.effects = e.target.value === 'full'; fx.setEffects(settings.effects); saveSettings(); };
   $('qualityMode').onchange = (e) => {
     settings.quality = e.target.value === 'high' ? 1 : 0;

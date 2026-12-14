@@ -124,6 +124,10 @@
       if (special) { this.osc('sawtooth', 300, 900, .5, .06, .05); this.osc('sine', 150, 75, .7, .09); }
     }
     guard() { this.osc('triangle', 640, 300, .16, .08); this.noise(.12, .06, 'bandpass', 3000, 0, 3); }
+    /* No.001-D3: heart recovered (4-line charges reached the heal threshold). */
+    heal() { [660, 880, 1320].forEach((f, i) => this.osc('sine', f, f * 1.01, .3, .06, i * .07)); this.noise(.18, .03, 'highpass', 4200, 0, .7); }
+    /* No.001-D3: the shield has stored enough charges and will block. */
+    shieldReady() { this.osc('triangle', 520, 1040, .22, .05); this.osc('sine', 1560, 1560, .16, .03, .06); }
     perfect() { this.osc('triangle', 1400, 1800, .18, .07); this.osc('sine', 2100, 2600, .12, .04, .03); this.noise(.1, .05, 'highpass', 5000); }
     hurt() { this.osc('sawtooth', 160, 60, .35, .12); this.noise(.2, .08, 'lowpass', 700); }
     roar(i) {
@@ -160,10 +164,12 @@
     scheduleBgm() {
       if (!this.ctx || !this.bgmOn) return;
       if (this.ctx.state !== 'running') { this.ensure(); return; }
+      /* No.001-D3: fantasy battle loop, and the tempo rises with the stage
+         (small .38 / mid .31 / great .25 beat, i.e. faster every boss). */
       const preset = [
-        { beat: .34, bass: [110, 110, 130.8, 98], arp: [440, 523.3, 659.3, 784, 659.3, 523.3, 587.3, 440] },
-        { beat: .42, bass: [82.4, 82.4, 98, 73.4], arp: [329.6, 392, 493.9, 587.3, 493.9, 392, 349.2, 329.6] },
-        { beat: .28, bass: [110, 116.5, 138.6, 103.8], arp: [440, 554.4, 659.3, 830.6, 659.3, 554.4, 622.3, 440] }
+        { beat: .38, bass: [110, 110, 130.8, 98], arp: [440, 523.3, 659.3, 784, 659.3, 523.3, 587.3, 440] },
+        { beat: .31, bass: [98, 98, 116.5, 87.3], arp: [392, 493.9, 587.3, 698.5, 587.3, 493.9, 523.3, 392] },
+        { beat: .25, bass: [110, 116.5, 138.6, 103.8], arp: [440, 554.4, 659.3, 830.6, 659.3, 554.4, 622.3, 440] }
       ][this.bgmIndex] || null;
       if (!preset) return;
       // A context that was interrupted must not fire a burst of past notes.

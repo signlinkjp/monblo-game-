@@ -9,7 +9,7 @@ const dataUri = (p) => `data:${mime(p)};base64,${b64(p)}`;
 let html = read('index.html');
 let css = read('src/style.css');
 // inline the arena background used from CSS
-css = css.replace(/url\('assets\/arena\.webp'\)/, `url('${dataUri('assets/arena.webp')}')`);
+css = css.replace(/url\('\.\.\/assets\/arena\.webp'\)/, `url('${dataUri('assets/arena.webp')}')`);
 html = html.replace('<link rel="stylesheet" href="src/style.css">', `<style>${css}</style>`);
 
 // page icons (favicon / apple-touch / in-game marks)

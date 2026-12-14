@@ -34,18 +34,19 @@ test('C: mode gate — story free, endless / time attack need Pro', () => {
 test('C: endless boss stats ramp per wave, damage and interval capped', () => {
   const w1 = bossForWave('endless', 1, 0);
   a.equal(w1.name, BOSSES[0].name);
-  a.equal(w1.hp, 100);
-  a.equal(w1.damage, 12);
+  a.equal(w1.hp, 1000);
+  a.equal(w1.damage, 1);
   const w2 = bossForWave('endless', 2, 1);
   a.equal(w2.name, BOSSES[1].name);
-  a.equal(w2.hp, Math.round(210 * 1.15));
-  a.equal(w2.damage, Math.round(18 * 1.06));
-  a.equal(w2.interval, 8180);
+  a.equal(w2.hp, Math.round(1800 * 1.15));
+  a.equal(w2.damage, 1);                       // one heart for a long time
+  a.equal(w2.interval, 40000 - MODES.endless.intervalShrink);
   const w6 = bossForWave('endless', 6, 2);
-  a.equal(w6.hp, Math.round(360 * 1.75));
+  a.equal(w6.hp, Math.round(2800 * 1.75));
   a.ok(w6.interval >= MODES.endless.intervalMin);
   const w40 = bossForWave('endless', 40, 1);
   a.equal(w40.damage, MODES.endless.damageMax);
+  a.equal(w40.damage, 3);
   a.equal(w40.interval, MODES.endless.intervalMin);
   // indexes wrap in both directions
   a.equal(bossForWave('endless', 1, 3).name, BOSSES[0].name);
@@ -55,7 +56,7 @@ test('C: endless boss stats ramp per wave, damage and interval capped', () => {
 test('C: time attack uses shortened boss HP and leaves interval/damage alone', () => {
   for (let i = 0; i < 3; i++) {
     const b = bossForWave('timeattack', 1, i);
-    a.equal(b.hp, Math.round(BOSSES[i].hp * 0.7));
+    a.equal(b.hp, Math.round(BOSSES[i].hp * MODES.timeattack.hpMul));
     a.equal(b.interval, BOSSES[i].interval);
     a.equal(b.damage, BOSSES[i].damage);
   }
@@ -93,7 +94,7 @@ test('C: endless loop — kill, wave up, boss cycles, heal, buffs cleared, bonus
   a.equal(g.kills, 0);
   a.equal(g.timeLeft, 0);
   a.equal(g.boss.name, BOSSES[0].name);
-  g.playerHP = 40;
+  g.playerHP = 2;
   g.buffs.hammer = 1;
   g.bossHP = 1;
   const score0 = g.score;
@@ -102,8 +103,8 @@ test('C: endless loop — kill, wave up, boss cycles, heal, buffs cleared, bonus
   a.equal(g.wave, 2);
   a.equal(g.bossIndex, 1);
   a.equal(g.boss.name, BOSSES[1].name);
-  a.equal(g.bossHP, Math.round(210 * 1.15));
-  a.equal(g.playerHP, 55);
+  a.equal(g.bossHP, Math.round(1800 * 1.15));
+  a.equal(g.playerHP, 3);                      // one heart per kill (5 max)
   a.deepEqual(g.buffs, { hammer: 0, shield: 0 });
   a.equal(g.score, score0 + 250);
   a.equal(g.status, 'playing');
@@ -124,7 +125,7 @@ test('C: endless keeps looping past the third boss', () => {
   a.equal(g.kills, 4);
   a.equal(g.wave, 5);
   a.equal(g.bossIndex, 1);                 // ice -> lava -> dragon -> ice -> lava
-  a.deepEqual(hp, [100, Math.round(210 * 1.15), Math.round(360 * 1.3), Math.round(100 * 1.45)]);
+  a.deepEqual(hp, [1000, Math.round(1800 * 1.15), Math.round(2800 * 1.3), Math.round(1000 * 1.45)]);
   a.equal(g.boss.name, BOSSES[1].name);
   a.equal(g.status, 'playing');
 });
@@ -163,15 +164,15 @@ test('C: time attack counts down and ends at exactly 0', () => {
 
 test('C: time attack kill scores the flat bonus and loops bosses', () => {
   const g = make({ mode: 'timeattack' });
-  g.playerHP = 30;
+  g.playerHP = 2;
   g.bossHP = 1;
   const score0 = g.score;
   g.hitBoss(5, { weapon: 0 });
   a.equal(g.kills, 1);
   a.equal(g.wave, 2);
   a.equal(g.bossIndex, 1);
-  a.equal(g.bossHP, Math.round(210 * 0.7));
-  a.equal(g.playerHP, 40);
+  a.equal(g.bossHP, Math.round(1800 * 0.3));
+  a.equal(g.playerHP, 3);
   a.equal(g.score, score0 + 300);
   a.equal(g.timeLeft, 120000);
 });
@@ -184,8 +185,9 @@ test('C: story mode is unchanged — no kill bonus, three stages, victory', () =
   a.equal(g.kills, 1);
   a.equal(g.wave, 1);
   a.equal(g.bossIndex, 1);
-  a.equal(g.bossHP, 210);
+  a.equal(g.bossHP, 1800);
   a.equal(g.score, score0);
+  a.equal(g.playerHP, 5, 'D3: hearts carry over, no free heal between bosses');
   a.equal(g.timeLeft, 0);
   g.hitBoss(BOSSES[1].hp, { weapon: 0 });
   g.hitBoss(BOSSES[2].hp, { weapon: 0 });
@@ -200,13 +202,13 @@ test('C: reset switches mode and clears wave / kills / timer', () => {
   a.equal(g.wave, 1);
   a.equal(g.kills, 0);
   a.equal(g.timeLeft, 120000);
-  a.equal(g.bossHP, Math.round(100 * 0.7));
+  a.equal(g.bossHP, Math.round(1000 * 0.3));
   g.reset();
   a.equal(g.mode, 'timeattack');
   g.reset('story');
   a.equal(g.mode, 'story');
   a.equal(g.timeLeft, 0);
-  a.equal(g.bossHP, 100);
+  a.equal(g.bossHP, 1000);
   // invalid mode falls back to story
   g.reset('bogus');
   a.equal(g.mode, 'story');
@@ -219,12 +221,12 @@ test('C: snapshot exposes mode, wave, kills and time left', () => {
   a.equal(s.wave, 1);
   a.equal(s.kills, 0);
   a.equal(s.timeLeft, 120000);
-  a.equal(s.bossMax, 70);
+  a.equal(s.bossMax, 300);
   const e = make({ mode: 'endless' });
   e.bossHP = 1; e.hitBoss(5, { weapon: 0 });
   a.equal(e.snapshot().wave, 2);
   a.equal(e.snapshot().kills, 1);
-  a.equal(e.snapshot().bossMax, Math.round(210 * 1.15));
+  a.equal(e.snapshot().bossMax, Math.round(1800 * 1.15));
 });
 
 test('C: clearing a line in endless still forges, attacks and scores', () => {
@@ -232,6 +234,6 @@ test('C: clearing a line in endless still forges, attacks and scores', () => {
   clearWith(g, 2);
   a.equal(g.lines, 1);
   a.ok(g.lastAttack && g.lastAttack.damage > 0);
-  a.equal(g.bossHP, 100 - g.lastAttack.damage);
+  a.equal(g.bossHP, 1000 - g.lastAttack.damage);
   a.equal(g.status, 'playing');
 });

@@ -16,6 +16,8 @@ SIZES = [(320, 568), (390, 844), (430, 932)]
 CHROME_ARGS = ['--no-sandbox', '--enable-webgl', '--use-angle=swiftshader',
                '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
 results = []
+# No.001-D3 boss table (kept in step with src/data.js)
+BOSSES = [{'name': 'フロスト', 'hp': 1000}, {'name': 'マグマ', 'hp': 1800}, {'name': 'ドラゴ', 'hp': 2800}]
 
 
 def check(name, ok, detail=''):
@@ -151,7 +153,7 @@ def main():
             }""")
             check(f'{w}x{h}: game screen fits', info['screen'] == 'game' and info['shieldBottom'] <= info['innerH'] + 1
                   and info['footerBottom'] <= info['innerH'] + 1 and info['boardBottom'] <= info['innerH'] + 1, info)
-            check(f'{w}x{h}: square 9x16 cells', abs(info['board'][0] / 9 - info['board'][1] / 16) < 1.2,
+            check(f'{w}x{h}: square 10x17 cells', abs(info['board'][0] / 10 - info['board'][1] / 17) < 1.2,
                   f"cell {info['board'][0]/9:.1f}x{info['board'][1]/16:.1f}")
             check(f'{w}x{h}: WebGL board + boss', 'WebGL' in info['renderer'] and 'WebGL' in info['bossMode'],
                   f"{info['renderer']} / {info['bossMode']}")
@@ -219,36 +221,52 @@ def main():
         check('sword hold repeats movement', moved <= 4, f'x={moved}')
 
         sx, sy = center(page, '#shield')
-        page.mouse.move(sx, sy); page.mouse.down(); page.wait_for_timeout(300)
-        guarding = page.evaluate('() => game.guard')
-        page.mouse.up(); page.wait_for_timeout(60)
-        check('shield hold 180ms guards, release clears', guarding and not page.evaluate('() => game.guard'), guarding)
+        # No.001-D3: the shield is rotate only; the guard is automatic.
+        start_game(page)
+        page.evaluate("() => { game.quads = 0; game.playerHP = 3; game.bossHP = 1000; game.buffs.shield = 0; }")
+        page.wait_for_timeout(120)
+        page.mouse.move(sx, sy); page.mouse.down(); page.wait_for_timeout(320); page.mouse.up()
+        held = page.evaluate('() => ({guard: game.guard, hp: game.playerHP})')
+        check('shield press does not guard (release to rotate)', held['guard'] is False, held)
 
-        page.evaluate("() => { game.playerHP = 100; game.bossHP = 100; game.attackClock = 0; game.guard = false; game.guardMs = 0; game.buffs.shield = 0; }")
-        page.mouse.move(sx, sy); page.mouse.down(); page.wait_for_timeout(230)
-        page.evaluate('() => { game.attackClock = 0; game.guardMs = 400; game.enemyAttack(); }')
-        perfect = page.evaluate('() => ({hp: game.playerHP, boss: game.bossHP})')
-        page.mouse.up()
-        check('perfect guard <=520ms: 0 damage + 12 counter', perfect['hp'] == 100 and perfect['boss'] == 88, perfect)
-        page.wait_for_timeout(250)
+        page.evaluate("() => { const g = game; g.quads = g.guardAt; }")
+        page.wait_for_timeout(150)
+        ready = page.evaluate("""() => ({guard: game.guard, glow: document.getElementById('shield').classList.contains('ready'),
+            meter: document.getElementById('guardText').textContent})""")
+        shot(page, OUT / '09-guard-ready.png')
+        check('two 4-line charges light the shield', ready['guard'] and ready['glow'] and ready['meter'] == '2/2', ready)
+        page.evaluate('() => { game.attackClock = 0; game.enemyAttack(); }')
+        page.wait_for_timeout(150)
+        blocked = page.evaluate('() => ({hp: game.playerHP, quads: game.quads})')
+        check('charged shield blocks the hit completely', blocked['hp'] == 3 and blocked['quads'] == 0, blocked)
+        page.evaluate('() => { game.attackClock = 0; game.enemyAttack(); }')
+        page.wait_for_timeout(150)
+        check('next hit without charges costs one heart', page.evaluate('() => game.playerHP') == 2)
 
-        page.evaluate("() => { game.attackClock = 0; game.guardMs = 0; game.guard = false; game.playerHP = 100; }")
-        page.mouse.move(sx, sy); page.mouse.down(); page.wait_for_timeout(700)
-        page.evaluate('() => { game.attackClock = 0; game.guardMs = 900; game.enemyAttack(); }')
-        hp_guard = page.evaluate('() => game.playerHP')
-        page.mouse.up()
-        check('held guard takes ceil(25%)', hp_guard == 97, hp_guard)
+        page.evaluate("() => { const g = game; g.playerHP = 2; g.quads = g.healAt - 1; g.registerClear(4); }")
+        page.wait_for_timeout(180)
+        healed = page.evaluate("""() => ({hp: game.playerHP, hearts: document.getElementById('playerHP').textContent,
+            heal: document.getElementById('healText').textContent})""")
+        check('4-line heal restores one heart and shows it', healed['hp'] == 3 and '♥♥♥' in healed['hearts'], healed)
 
         start_game(page)
         page.evaluate("() => { game.piece = {id: 2, shape: [[0,0],[1,0],[2,0],[1,1]], x: 3, y: 12}; }")
         lx, ly = center(page, '#left'); sx, sy = center(page, '#shield')
+        shape0 = page.evaluate('() => JSON.stringify(game.piece.shape)')
         st = two_finger(page, [(lx, ly), (sx, sy)], 320)
-        check('two fingers: sword + shield at once', st['guard'], st)
+        rotated = page.evaluate('() => JSON.stringify(game.piece.shape)') != shape0
+        check('two fingers: sword moves while the shield rotates', st['x'] != -1 and rotated, dict(st, rotated=rotated))
 
-        page.evaluate("() => { game.setGuard(false); }")
-        page.mouse.move(sx, sy); page.mouse.down(); page.wait_for_timeout(240)
-        page.mouse.move(1, 1); page.mouse.up(); page.wait_for_timeout(80)
-        check('off-screen release clears guard', not page.evaluate('() => game.guard'))
+        # No.001-D3 anti-misinput: two quick hilt taps place only one piece.
+        start_game(page)
+        page.evaluate("() => { window.__locks = 0; const g = game; window.__oldEvent = g.onEvent; g.onEvent = (e) => { if (e.type === 'lock') window.__locks++; window.__oldEvent(e); }; }")
+        page.locator('#launch').tap(); page.locator('#launch').tap()
+        page.wait_for_timeout(120)
+        locks = page.evaluate('() => window.__locks')
+        check('repeat taps on the hilt are ignored (300ms)', locks == 1, locks)
+        page.wait_for_timeout(360)
+        page.locator('#launch').tap(); page.wait_for_timeout(120)
+        check('a later hilt tap works again', page.evaluate('() => window.__locks') == 2)
 
         page.evaluate("() => { Object.defineProperty(document, 'hidden', {value: true, configurable: true}); document.dispatchEvent(new Event('visibilitychange')); }")
         page.wait_for_timeout(150)
@@ -262,7 +280,7 @@ def main():
         for wid in range(7):
             start_game(page)
             if wid == 6:
-                page.evaluate("() => { game.bossHP = 360; }")
+                page.evaluate("() => { game.bossHP = 2800; }")
             res = clearing_attack(page, weapon=wid, lines=1)
             page.wait_for_timeout(110)
             for ms, tag in ((120, '1-shards'), (330, '2-forge'), (600, '3-launch'), (830, '4-impact')):
@@ -274,7 +292,7 @@ def main():
 
         # ---------- 4-line special ----------
         start_game(page)
-        page.evaluate("() => { game.bossHP = 360; }")
+        page.evaluate("() => { game.bossHP = 2800; }")
         res = clearing_attack(page, weapon=2, lines=4)
         page.wait_for_timeout(120)
         page.evaluate('() => MONBLO.fx.freezeForge(900)')
@@ -296,7 +314,7 @@ def main():
         # ---------- Pro gate before the great boss ----------
         page.evaluate("() => MONBLO.setPro(false)")
         start_game(page)
-        page.evaluate("() => { game.bossIndex = 1; game.bossHP = 1; game.playerHP = 100; }")
+        page.evaluate("() => { game.bossIndex = 1; game.bossHP = 1; game.playerHP = 3; }")
         clearing_attack(page, weapon=2, lines=1)
         page.wait_for_timeout(400)
         gate = page.evaluate("""() => ({gate: !document.getElementById('proGate').hidden,
@@ -311,10 +329,10 @@ def main():
         check('Pro unlock continues into the great boss', (not after['gate']) and after['pro'] and after['boss'] == 2, after)
         shot(page, OUT / '16-great-boss.png')
         # great boss actually takes damage and can be fought
-        page.evaluate("() => { game.bossHP = 360; }")
+        page.evaluate("() => { game.bossHP = 2800; }")
         big = clearing_attack(page, weapon=3, lines=2)
         page.wait_for_timeout(500)
-        check('great boss battle works', big['hp'] < 360 and big['d'] > 0, big)
+        check('great boss battle works', big['hp'] < 2800 and big['d'] > 0, big)
 
         # ---------- settings ----------
         page.evaluate("() => MONBLO.ui.home()")
@@ -362,7 +380,7 @@ def main():
         page.evaluate("() => { MONBLO.fx.setEffects(false); }")
         clearing_attack(page, weapon=5, lines=1); page.wait_for_timeout(250)
         light_hit = page.evaluate("() => ({hp: game.bossHP, effects: MONBLO.fx.effects.filter(e=>e.kind==='forge').length})")
-        check('light effects still applies damage without forge flight', light_hit['hp'] < 100 and light_hit['effects'] == 0, light_hit)
+        check('light effects still applies damage without forge flight', light_hit['hp'] < 1000 and light_hit['effects'] == 0, light_hit)
         page.evaluate("() => MONBLO.fx.setEffects(true)")
 
         # ---------- privacy + contact ----------
@@ -425,7 +443,7 @@ def main():
         preview = page.evaluate("""async () => ({native: MONBLO.native.available(),
             buy: await MONBLO.native.purchasePro(), version: MONBLO.version}) """)
         check('C: browser build has no store bridge (safe fallback)',
-              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001d2', preview)
+              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001d3', preview)
         blocked = page.evaluate("""async () => { MONBLO.setPro(false); window.MONBLONative = {isPro: () => true};
             const before = MONBLO.pro; MONBLO.setPro(true); const after = MONBLO.pro;
             const nativePro = await MONBLO.native.isPro(); delete window.MONBLONative; return {before, after, nativePro}; }""")
@@ -447,10 +465,10 @@ def main():
         check('C: Pro unlocks and endless starts immediately',
               endless['screen'] == 'game' and endless['pro'] and endless['gmode'] == 'endless'
               and endless['wave'] == 1 and endless['rank'] == 'WAVE 1' and endless['stage'] == 'KILL 0'
-              and endless['timeLeft'] == 0 and endless['hp'] == 100, endless)
+              and endless['timeLeft'] == 0 and endless['hp'] == 1000, endless)
         shot(page, OUT / '31-endless-start.png')
 
-        page.evaluate("() => { game.bossHP = 1; game.playerHP = 40; }")
+        page.evaluate("() => { game.bossHP = 1; game.playerHP = 2; }")
         clearing_attack(page, weapon=2, lines=1)
         # the HUD follows the engine on the next frame; a SwiftShader screenshot
         # can stall the frame loop, so wait for the HUD instead of a fixed sleep
@@ -462,9 +480,9 @@ def main():
             score: game.score}) """)
         check('C: endless kill -> wave 2, next boss, heal +15, KILL 1',
               wave2['kills'] == 1 and wave2['wave'] == 2 and wave2['bossIndex'] == 1
-              and wave2['hp'] == round(210 * 1.15) and wave2['player'] == 55
+              and wave2['hp'] == round(1800 * 1.15) and wave2['player'] == 3
               and wave2['rank'] == 'WAVE 2' and wave2['stage'] == 'KILL 1'
-              and wave2['bossName'] == '溶岩巨人' and wave2['score'] > 0, wave2)
+              and wave2['bossName'] == BOSSES[1]['name'] and wave2['score'] > 0, wave2)
         page.wait_for_timeout(1300)          # let the defeat dissolve hand over to the new boss
         shot(page, OUT / '32-endless-wave2.png')
 
@@ -520,7 +538,7 @@ def main():
         check('C: time attack starts with a 120 s clock',
               ta['gmode'] == 'timeattack' and 118000 < ta['timeLeft'] <= 120000
               and ta['stage'].startswith('⏱') and ta['stage'] in ('⏱ 2:00', '⏱ 1:59'), ta)
-        check('C: time attack shortens the boss HP (70)', ta['hp'] == 70 and ta['rank'] == 'タイムアタック', ta)
+        check('C: time attack shortens the boss HP (30%)', ta['hp'] == round(BOSSES[0]['hp'] * 0.3) and ta['rank'] == 'タイムアタック', ta)
         shot(page, OUT / '35-timeattack-start.png')
 
         page.evaluate("() => { game.timeLeft = 11000; }")

@@ -76,7 +76,7 @@ test('D2: reset and non-playing states clear soft drop', () => {
   a.equal(g.softDrop, false);
 });
 
-test('D2: soft drop never breaks the 9x16 rules (no board overflow)', () => {
+test('D2: soft drop never breaks the board rules (no overflow)', () => {
   const g = make();
   g.board = Array.from({ length: g.height }, () => Array(g.width).fill(-1));
   g.piece = { id: WEAPONS[1].id, shape: WEAPONS[1].shape.map(p => p.slice()), x: 4, y: 4 };
@@ -86,17 +86,20 @@ test('D2: soft drop never breaks the 9x16 rules (no board overflow)', () => {
   a.ok(['playing', 'lost', 'won'].includes(g.status));
 });
 
-test('D2: the sword is a vertical column — blade #soft above hilt #launch', () => {
-  const col = html.match(/<div class="swordCol">([\s\S]*?)<\/div>/);
-  a.ok(col, 'swordCol present');
-  const body = col[1];
-  const soft = body.indexOf('id="soft"');
-  const launch = body.indexOf('id="launch"');
-  a.ok(soft >= 0 && launch >= 0, 'both buttons inside the column');
-  a.ok(soft < launch, 'blade button comes first (top)');
-  a.ok(body.includes('hiltBar'), 'hilt divider between blade and grip');
-  a.ok(/id="left"/.test(html) && /id="right"/.test(html), 'left / right pads stay');
+test('D2/D3: the sword is vertical — long blade, move row, hilt button, grip', () => {
+  const body = html.match(/<div class="swordPad">([\s\S]*?)<span class="hiltBar"[^>]*><\/span>\s*<\/div>/);
+  a.ok(body, 'swordPad present');
+  const inner = body[1];
+  const soft = inner.indexOf('id="soft"');
+  const left = inner.indexOf('id="left"');
+  const launch = inner.indexOf('id="launch"');
+  a.ok(soft >= 0 && launch >= 0, 'both sword buttons present');
+  a.ok(soft < left && left < launch, 'blade on top, move row in the middle, hilt below');
+  a.ok(/class="moveRow"/.test(inner), 'move row groups ◀ ▶');
   a.ok(!/id="launch"[^>]*>\s*<span>▲/.test(html), 'the hilt button no longer shows ▲');
+  a.ok(!/id="shield"[\s\S]{0,400}<small/.test(html), 'the shield has no label text');
+  a.ok(!/<small[^>]*data-i18n="game.turnGuard"/.test(html), 'no rotate/guard caption');
+  a.ok(!/<small[^>]*data-i18n="game.soft"/.test(html), 'no small label inside the blade');
 });
 
 test('D2: the how-to screen lists the new controls in both languages', () => {

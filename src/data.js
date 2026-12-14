@@ -18,7 +18,7 @@
       color: '#c9a35a', core: '#3a2b12', edge: '#fff1c9', glyph: 'shield',
       shape: [[0, 0], [1, 0], [0, 1], [1, 1]],
       mult: 0.75, hits: 'single', buff: 'shield',
-      desc: '攻撃75%・次の被攻撃30%軽減(1回)'
+      desc: '攻撃75%・次の被弾を無効(1回)'
     },
     {
       id: 2, type: 'T', name: '紫鋼戦槌', nameEn: 'Violet Steel Maul', elementEn: 'Earth', roleEn: 'Armour Break', element: '土', role: '装甲破壊', special: '大地粉砕撃', specialEn: 'Tectonic Crush',
@@ -57,21 +57,30 @@
     }
   ];
 
+  /* No.001-D3 battle design: the player has 5 hearts, a boss hit takes 1, and
+     the defence comes from skill — every 4-line clear adds a shield charge
+     (guardAt of them block the next attack completely) and enough charges also
+     heal one heart (healAt). Boss HP / interval / guard / heal values are the
+     No.001-D3 specification (temporary balance, see README). */
+  const PLAYER_MAX_HP = 5;
   const BOSSES = [
     {
-      id: 0, name: '氷牙獣', nameEn: 'Frostfang Beast', rank: '小ボス', rankEn: 'MINI BOSS', hp: 100, interval: 10500, damage: 12,
+      id: 0, name: 'フロスト', nameEn: 'Frost', rank: '小ボス', rankEn: 'MINI BOSS',
+      hp: 1000, interval: 50000, damage: 1, guardAt: 2, healAt: 4,
       asset: 'ice', element: '氷',
       palette: { rim: '#9fe9ff', emissive: '#2fb8ff', hit: '#e6fbff', aura: 'rgba(70,190,255,0.55)' },
       mouth: [0.52, 0.47], aura: 'ice'
     },
     {
-      id: 1, name: '溶岩巨人', nameEn: 'Magma Colossus', rank: '中ボス', rankEn: 'MID BOSS', hp: 210, interval: 8500, damage: 18,
+      id: 1, name: 'マグマ', nameEn: 'Magma', rank: '中ボス', rankEn: 'MID BOSS',
+      hp: 1800, interval: 40000, damage: 1, guardAt: 3, healAt: 5,
       asset: 'lava', element: '土',
       palette: { rim: '#ffcf8a', emissive: '#ff6a1f', hit: '#fff0d6', aura: 'rgba(255,120,40,0.55)' },
       mouth: [0.5, 0.42], aura: 'lava'
     },
     {
-      id: 2, name: '紅蓮竜王', nameEn: 'Crimson Dragon King', rank: '大ボス', rankEn: 'GREAT BOSS', hp: 360, interval: 7000, damage: 23,
+      id: 2, name: 'ドラゴ', nameEn: 'Drago', rank: '大ボス', rankEn: 'GREAT BOSS',
+      hp: 2800, interval: 30000, damage: 1, guardAt: 4, healAt: 6,
       asset: 'dragon', element: '炎',
       palette: { rim: '#ffb9a8', emissive: '#ff3f3f', hit: '#fff1ee', aura: 'rgba(255,70,60,0.55)' },
       mouth: [0.55, 0.4], aura: 'flame'
@@ -81,15 +90,19 @@
   // No.001-C game modes. Story is the No.001-B three-boss run. Endless loops the
   // three bosses and strengthens the next one after every kill. Time attack runs
   // a 120 s countdown and counts how many bosses you fell. Both are Pro content.
+  /* No.001-D3 keeps the two Pro modes. Hearts are 5, so a "heal" is 1 heart:
+     story carries the remaining hearts to the next boss (D3 rule), while the
+     looping modes give one heart back per kill. Time attack shortens the boss
+     HP so a 120 s run can still fell one or two of the D3 bosses. */
   const MODES = {
-    story: { id: 'story', pro: false, healPerWave: 20, killBonus: 0 },
+    story: { id: 'story', pro: false, healPerWave: 0, killBonus: 0 },
     endless: {
-      id: 'endless', pro: true, healPerWave: 15, killBonusBase: 250, killBonusPerWave: 50,
-      hpGrowth: 0.15, damageGrowth: 0.06, damageMax: 40, intervalShrink: 320, intervalMin: 4200, hpMul: 1
+      id: 'endless', pro: true, healPerWave: 1, killBonusBase: 250, killBonusPerWave: 50,
+      hpGrowth: 0.15, damageGrowth: 0.10, damageMax: 3, intervalShrink: 900, intervalMin: 12000, hpMul: 1
     },
     timeattack: {
-      id: 'timeattack', pro: true, healPerWave: 10, killBonus: 300,
-      timeLimitMs: 120000, hpMul: 0.7
+      id: 'timeattack', pro: true, healPerWave: 1, killBonus: 300,
+      timeLimitMs: 120000, hpMul: 0.3
     }
   };
 
@@ -152,12 +165,9 @@
   const EXTRA_ROW = 70;
   const COMBO_STEP = 0.2;
   const COMBO_MAX = 1.0;        // +100%
-  const PERFECT_GUARD_MS = 520;
-  const GUARD_HOLD_MS = 180;
-  const PERFECT_COUNTER = 12;
   const HAMMER_BOOST = 0.15;
-  const SHIELD_REDUCE = 0.30;
-  const SHIELD_GUARD_DAMAGE = 0.25; // guarded (non-perfect) damage ratio, A baseline
+  const DROP_DEBOUNCE_MS = 300;   // No.001-D3: repeat taps on the hilt are ignored
+  const QUAD_LINES = 4;           // "4ライン同時消し" is what charges the shield
 
   const normalize = (s) => {
     const x = Math.min(...s.map(p => p[0])), y = Math.min(...s.map(p => p[1]));
@@ -212,8 +222,7 @@
 
   const api = {
     WEAPONS, BOSSES, MODES, DAMAGE, EXTRA_ROW, COMBO_STEP, COMBO_MAX,
-    PERFECT_GUARD_MS, GUARD_HOLD_MS, PERFECT_COUNTER, HAMMER_BOOST, SHIELD_REDUCE,
-    SHIELD_GUARD_DAMAGE, EMPTY_RECORD,
+    PLAYER_MAX_HP, HAMMER_BOOST, DROP_DEBOUNCE_MS, QUAD_LINES, EMPTY_RECORD,
     normalize, rotate, cellsOf, baseDamage, splitDamage, dominantWeapon, weaponHits, computeAttack,
     isMode, modeNeedsPro, canStartMode, bossForWave, killBonus, mergeRecord
   };

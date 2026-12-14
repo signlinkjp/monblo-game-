@@ -64,7 +64,7 @@ test('B: each weapon normal damage is rounded integer of base x multiplier',()=>
     const g=make(); clearWith(g,w.id);
     a.equal(g.lastAttack.weapon,w.id,`dominant ${w.name}`);
     a.equal(g.lastAttack.damage,expect[w.id],`${w.name} damage`);
-    a.equal(g.bossHP,100-expect[w.id],`${w.name} hp`);
+    a.equal(g.bossHP,BOSSES[0].hp-expect[w.id],`${w.name} hp`);
   }
 });
 
@@ -84,7 +84,7 @@ test('B: split damage (boomerang 60/40, bow 3 arrows, sword 2 cuts) sums exactly
   const g=make(); clearWith(g,5);
   a.deepEqual(g.lastAttack.hits,[20]);
   const special=make();
-  special.bossHP=360;
+  special.bossHP=2800;
   for(let y=0;y<4;y++){ special.board[y].fill(5); special.board[y][0]=-1; }
   special.piece={id:0,shape:[[0,0],[0,1],[0,2],[0,3]],x:0,y:0};
   special.lock();
@@ -95,13 +95,13 @@ test('B: split damage (boomerang 60/40, bow 3 arrows, sword 2 cuts) sums exactly
 
 test('B: 4+ lines raise the special flag and use the special base',()=>{
   const g=make();
-  g.bossHP=360;                          // keep the boss alive to read the damage
+  g.bossHP=2800;                         // keep the boss alive to read the damage
   for(let y=0;y<4;y++){ g.board[y].fill(2); g.board[y][0]=-1; }
   g.piece={id:0,shape:[[0,0],[0,1],[0,2],[0,3]],x:0,y:0};
   g.lock();
   a.equal(g.lastAttack.special,true);
   a.equal(g.lastAttack.damage,170);      // hammer x1.00, combo 1
-  a.equal(g.bossHP,190);
+  a.equal(g.bossHP,2630);
 });
 
 test('B: hammer attack grants one next-line +15%, consumed once, no stacking',()=>{
@@ -135,29 +135,34 @@ test('B: buffs are cleared on boss change and on reset',()=>{
   a.deepEqual(g.buffs,{hammer:0,shield:0});
 });
 
-test('B: shield weapon grants one next-hit 30% reduction, applied after guard',()=>{
+test('B: shield weapon blocks one hit, and a charged shield blocks it first',()=>{
+  // No.001-D3: hearts are 5 and a hit costs 1, so the O-weapon buff blocks the
+  // whole hit (a 30% cut would round back to 1).
   const g=make();
-  clearWith(g,1);                        // shield attacks
+  clearWith(g,1);                        // shield attacks -> buff
   a.equal(g.buffs.shield,1);
   a.equal(g.lastAttack.damage,14);
-  g.enemyAttack();                       // unguarded 12 -> round(8.4)=8
-  a.equal(g.playerHP,92);
+  g.enemyAttack();                       // aegis blocks it
+  a.equal(g.playerHP,5);
   a.equal(g.buffs.shield,0);
-  g.enemyAttack();                       // no buff
-  a.equal(g.playerHP,80);                // 92-12
-  // guarded: ceil(12*.25)=3 -> round(2.1)=2
+  g.enemyAttack();                       // no buff, no charges
+  a.equal(g.playerHP,4);
+  // A charged shield blocks without spending the aegis buff.
   clearWith(g,1);
-  g.setGuard(true); g.guardMs=900;
+  g.quads=0;
+  for(let i=0;i<g.guardAt;i++) g.registerClear(4);
+  a.equal(g.guard,true);
   g.enemyAttack();
-  a.equal(g.playerHP,78);
-  // perfect guard: 0 damage, buff consumed (spec: next enemy attack only)
-  clearWith(g,1);
-  const before=g.bossHP;
-  g.setGuard(false); g.setGuard(true);   // fresh guard window
-  g.enemyAttack();
-  a.equal(g.playerHP,78);
-  a.equal(g.buffs.shield,0);
-  a.equal(before-12,g.bossHP);           // perfect-guard counter is exactly 12
+  a.equal(g.playerHP,4);
+  a.equal(g.buffs.shield,1);
+  // 4-line clears still deal damage while charging the shield.
+  const h=make();
+  const hp0=h.bossHP;
+  for(let y=0;y<4;y++){ h.board[y].fill(2); h.board[y][0]=-1; }
+  h.piece={id:0,shape:[[0,0],[0,1],[0,2],[0,3]],x:0,y:0};
+  h.lock();
+  a.equal(hp0-h.bossHP,170);
+  a.equal(h.quads,1);
 });
 
 test('B: clear event carries row/cell ids before removal',()=>{
@@ -170,8 +175,8 @@ test('B: clear event carries row/cell ids before removal',()=>{
   const clear=events.find(e=>e.type==='clear');
   a.ok(clear);
   a.deepEqual(clear.rows,[0]);
-  a.equal(clear.cells.length,9);
-  a.equal(clear.cells.filter(c=>c.id===0).length,7);
+  a.equal(clear.cells.length,10);
+  a.equal(clear.cells.filter(c=>c.id===0).length,8);
   a.equal(clear.cells.filter(c=>c.id===1).length,2);
   a.ok(clear.boardRows[0].every(v=>v>=0),'board full at emit time');
   a.ok(clear.boardRows.every(row=>row.reduce((s,v)=>s+v,0)===clear.boardRows[0].reduce((s,v)=>s+v,0))===false);
@@ -181,7 +186,7 @@ test('B: one attack subtracts HP once even with several visual hits',()=>{
   const g=make();
   clearWith(g,4);                        // boomerang 18 in 2 hits
   a.deepEqual(g.lastAttack.hits,[11,7]);
-  a.equal(g.bossHP,82);
+  a.equal(g.bossHP,982);
   a.equal(g.attackSeq,1);
 });
 
@@ -206,22 +211,29 @@ test('B: no boss attack or line attack after loss/win',()=>{
   a.equal(g.tick===g.tick,true);
 });
 
-test('B: guard timing constants (180ms hold / 520ms perfect) are preserved',()=>{
-  a.equal(D.GUARD_HOLD_MS,180);
-  a.equal(D.PERFECT_GUARD_MS,520);
-  a.equal(D.PERFECT_COUNTER,12);
+test('B: the No.001-D3 constants replace the manual guard timings',()=>{
+  a.equal(D.PLAYER_MAX_HP,5);
+  a.equal(D.QUAD_LINES,4);
+  a.equal(D.DROP_DEBOUNCE_MS,300);
+  a.equal(D.GUARD_HOLD_MS,undefined,'hold-to-guard is gone');
+  a.equal(D.PERFECT_GUARD_MS,undefined,'perfect guard is gone');
 });
 
-test('B: boss HP 100/210/360 and intervals preserved',()=>{
-  a.deepEqual(BOSSES.map(b=>b.hp),[100,210,360]);
-  a.deepEqual(BOSSES.map(b=>b.damage),[12,18,23]);
+test('B: No.001-D3 boss table 1000/1800/2800, 1 heart a hit',()=>{
+  a.deepEqual(BOSSES.map(b=>b.hp),[1000,1800,2800]);
+  a.deepEqual(BOSSES.map(b=>b.damage),[1,1,1]);
+  a.deepEqual(BOSSES.map(b=>b.interval),[50000,40000,30000]);
+  a.deepEqual(BOSSES.map(b=>b.guardAt),[2,3,4]);
+  a.deepEqual(BOSSES.map(b=>b.healAt),[4,5,6]);
 });
 
-test('B: snapshot exposes HUD buffs and next queue',()=>{
+test('B: snapshot exposes HUD buffs, hearts and next queue',()=>{
   const g=make();
   clearWith(g,2);
   const s=g.snapshot();
   a.equal(s.buffs.hammer,1);
   a.equal(s.next.length,3);
-  a.equal(s.bossMax,100);
+  a.equal(s.bossMax,1000);
+  a.equal(s.maxHP,5);
+  a.equal(s.quads,0,'a 1-line clear is not a 4-line clear');
 });
