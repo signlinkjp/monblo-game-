@@ -7,6 +7,46 @@
   'use strict';
   const MAX_VOICES = 12;
 
+/* MONBLO D6: original procedural dark fantasy battle score. No external samples.
+ * Separate BGM bus, independent of SE enable/voice limits. Absolute WebAudio time. */
+function battleScoreTick(ctx, bus, noise, stage, step, at) {
+  const bpm = [124, 142, 160][Math.max(0, Math.min(2, stage|0))];
+  const unit = 60/bpm/2, k=step%8, bar=Math.floor(step/8)%8;
+  const roots=[38,38,34,36,38,41,34,33]; // D minor, Bb, C, F, A
+  const root=roots[bar], hz=n=>440*Math.pow(2,(n-69)/12);
+  function voice(note, dur, gain, type, cut, attack=.012, endNote=note, detune=0){
+    const o=ctx.createOscillator(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+    o.type=type;o.detune.value=detune;o.frequency.setValueAtTime(hz(note),at);
+    if(endNote!==note)o.frequency.exponentialRampToValueAtTime(hz(endNote),at+dur);
+    f.type='lowpass';f.frequency.value=cut;f.Q.value=.6;
+    g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(gain,at+Math.min(attack,dur*.35));
+    g.gain.exponentialRampToValueAtTime(.0001,at+dur);
+    o.connect(f);f.connect(g);g.connect(bus);o.start(at);o.stop(at+dur+.01);
+    o.onended=()=>{o.disconnect();f.disconnect();g.disconnect();};
+  }
+  function drum(dur,gain,cut,type='lowpass'){
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type=type;f.frequency.value=cut;f.Q.value=.75;
+    g.gain.setValueAtTime(gain,at);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
+    s.connect(f);f.connect(g);g.connect(bus);s.start(at);s.stop(at+dur);
+    s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};
+  }
+  // War drums: accented downbeats, syncopated taiko, snare and cymbal.
+  if([0,3,4,6].includes(k)){voice(41,.23,k===0?.18:.12,'sine',350,.004,25);drum(.18,.075,620);}
+  if(k===2||k===6)drum(.13,.055,1700,'bandpass');
+  if(k===0&&bar%2===0)drum(.65,.045,4400,'highpass');
+  if(k%2===1||stage===2)drum(.045,.018,6200,'highpass');
+  // Staccato low strings and bass pulse, with a darker orchestral harmony.
+  const pattern=[0,0,7,0,12,7,0,7];
+  voice(root+pattern[k],unit*.85,.095,'sawtooth',720,.022);
+  if(k%2===0)voice(root-12,unit*1.65,.115,'triangle',430,.012);
+  const third=[3,3,4,4,3,4,4,4][bar];
+  if(k===0||k===4){for(const n of [0,third,7])voice(root+24+n,unit*3.75,.032,'sawtooth',1150,.095,n+root+24,n===7?5:-4);}
+  // Brass battle motif: spaced calls rather than cheerful arpeggios.
+  const motif=[[0,7,12,10],[7,5,3,0],[0,7,12,7],[5,7,10,12],[0,7,15,12],[12,10,7,3],[7,12,10,7],[7,4,1,0]][bar];
+  if(k%2===0){const n=root+24+motif[k/2];voice(n,unit*1.65,.059,'sawtooth',stage===2?2200:1500,.045);voice(n-12,unit*1.4,.031,'triangle',900,.035);}
+  return unit;
+}
+
   class Sound {
     constructor(settings) {
       const s = settings || {};
@@ -154,7 +194,8 @@
       this.ensure();
       this.bgmStep = 0;
       this.nextNoteTime = this.ctx.currentTime + .12;
-      this.bgmTimer = setInterval(() => this.scheduleBgm(), 180);
+      this.scheduleBgm();
+      this.bgmTimer = setInterval(() => this.scheduleBgm(), 75);
       this.setBgmVolume(this.bgmVol);
     }
     stopBgm() {
@@ -164,26 +205,9 @@
     scheduleBgm() {
       if (!this.ctx || !this.bgmOn) return;
       if (this.ctx.state !== 'running') { this.ensure(); return; }
-      /* No.001-D3: fantasy battle loop, and the tempo rises with the stage
-         (small .38 / mid .31 / great .25 beat, i.e. faster every boss). */
-      const preset = [
-        { beat: .38, bass: [110, 110, 130.8, 98], arp: [440, 523.3, 659.3, 784, 659.3, 523.3, 587.3, 440] },
-        { beat: .31, bass: [98, 98, 116.5, 87.3], arp: [392, 493.9, 587.3, 698.5, 587.3, 493.9, 523.3, 392] },
-        { beat: .25, bass: [110, 116.5, 138.6, 103.8], arp: [440, 554.4, 659.3, 830.6, 659.3, 554.4, 622.3, 440] }
-      ][this.bgmIndex] || null;
-      if (!preset) return;
-      // A context that was interrupted must not fire a burst of past notes.
-      if (this.nextNoteTime < this.ctx.currentTime) this.nextNoteTime = this.ctx.currentTime + .05;
-      while (this.nextNoteTime < this.ctx.currentTime + .5) {
-        const at = this.nextNoteTime - this.ctx.currentTime;
-        const step = this.bgmStep;
-        const bass = preset.bass[step % preset.bass.length];
-        const arp = preset.arp[step % preset.arp.length];
-        this.osc('sine', bass, bass, preset.beat * 1.6, .10, at, 0, this.bgmGain);
-        if (step % 2 === 0) this.osc('triangle', arp, arp, preset.beat * .9, .045, at, 0, this.bgmGain);
-        if (step % 8 === 4) this.osc('sine', arp * 2, arp * 2, .5, .02, at, 0, this.bgmGain);
-        this.nextNoteTime += preset.beat;
-        this.bgmStep++;
+      if (this.nextNoteTime < this.ctx.currentTime) this.nextNoteTime=this.ctx.currentTime+.05;
+      while (this.nextNoteTime < this.ctx.currentTime+.38) {
+        this.nextNoteTime += battleScoreTick(this.ctx,this.bgmGain,this.noiseBuf,this.bgmIndex,this.bgmStep++,this.nextNoteTime);
       }
     }
   }

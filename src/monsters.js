@@ -702,6 +702,8 @@ void main(){
       this.fallback.style.display = 'none';
       canvas.insertAdjacentElement('afterend', this.fallback);
       this.ctx2d = this.fallback.getContext('2d');
+      this.force2d = !!opts.force2d;
+      if (this.force2d) { this.glFailed=true; this.mode='Canvas 2D'; this.canvas.style.opacity='0'; this.fallback.style.display='block'; return; }
       try { this.initGL(); } catch (e) { console.warn('boss 3D fallback', e); this.glFailed = true; this.mode = 'Canvas 2D (3D unavailable)'; }
       canvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault(); this.lost = true;
@@ -761,7 +763,7 @@ void main(){
         img.src = src;
         this.imgSrc = src;
       }
-      try { this.build(def); } catch (e) { console.warn('boss build', e); }
+      if (!this.force2d) try { this.build(def); } catch (e) { console.warn('boss build', e); }
       if (onReady && !src) onReady(null);
     }
 
@@ -1150,18 +1152,22 @@ void main(){
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, W, H);
       if (!this.img) return;
+      if (this.force2d && this.state !== 'idle' && this.state !== 'defeat' && time-this.stateAt>=this.stateDur) this.state='idle';
       const t = time * 0.001;
-      const iw = W * 0.82, ih = H * 0.82 * (this.img.height / this.img.width) * (W / H) * (H / W);
+      const scale = Math.min(W*.98/this.img.width,H*.98/this.img.height);
+      const iw=this.img.width*scale, ih=this.img.height*scale;
       ctx.save();
       ctx.globalAlpha = 1;
       ctx.translate(W / 2, H / 2 + H * 0.03);
       const breath = 1 + Math.sin(t * 1.75) * 0.012;
       ctx.scale(breath, breath);
+      if (this.force2d && this.state === 'attack') ctx.translate(Math.sin(Math.max(0,Math.min(1,(time-this.stateAt)/650))*Math.PI)*W*.035,0);
+      if (this.force2d && this.state === 'defeat') ctx.globalAlpha = Math.max(0,1-(time-this.stateAt)/1400);
       if (this.flash > 0.02) ctx.filter = 'brightness(' + (1 + this.flash * 0.7) + ')';
       ctx.drawImage(this.img, -iw / 2, -ih / 2, iw, ih);
       ctx.restore();
       this.lastDraw = '2d';
-      this.mode = 'Canvas 2D (fallback)';
+      this.mode = this.force2d ? 'Canvas 2D' : 'Canvas 2D (fallback)';
       this.canvas.style.visibility = 'hidden';
       this.fallback.style.display = 'block';
     }

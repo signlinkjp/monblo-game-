@@ -153,9 +153,9 @@ def main():
             }""")
             check(f'{w}x{h}: game screen fits', info['screen'] == 'game' and info['shieldBottom'] <= info['innerH'] + 1
                   and info['footerBottom'] <= info['innerH'] + 1 and info['boardBottom'] <= info['innerH'] + 1, info)
-            check(f'{w}x{h}: square 10x17 cells', abs(info['board'][0] / 10 - info['board'][1] / 17) < 1.2,
-                  f"cell {info['board'][0]/9:.1f}x{info['board'][1]/16:.1f}")
-            check(f'{w}x{h}: WebGL board + boss', 'WebGL' in info['renderer'] and 'WebGL' in info['bossMode'],
+            check(f'{w}x{h}: square 10x20 cells', abs(info['board'][0] / 10 - info['board'][1] / 20) < 1.2,
+                  f"cell {info['board'][0]/9:.1f}x{info['board'][1]/19:.1f}")
+            check(f'{w}x{h}: WebGL board + 2D boss (D6)', 'WebGL' in info['renderer'] and info['bossMode'] == 'Canvas 2D',
                   f"{info['renderer']} / {info['bossMode']}")
             check(f'{w}x{h}: no JS errors', not errors, errors[:3])
             shot(page, OUT / f'03-game-{w}x{h}.png')
@@ -309,13 +309,55 @@ def main():
         shot(page, OUT / '13-boss-attack.png')
         page.evaluate("() => MONBLO.boss.setState('defeat')"); page.wait_for_timeout(420)
         shot(page, OUT / '14-boss-defeat.png')
-        boss3d = page.evaluate("""() => ({mode: MONBLO.boss.mode, tris: MONBLO.boss.triCount,
-            meshes: MONBLO.boss.meshCount, proj: MONBLO.boss.debugProjection()})""")
-        pr = boss3d['proj'] or {}
-        upright = bool(pr) and pr['crown'][1] < pr['head'][1] < pr['chin'][1] < pr['ground'][1] and pr['eyeL'][0] < pr['eyeR'][0]
-        check('boss runs the real 3D renderer (WebGL + depth, upright rig)',
-              '3D' in boss3d['mode'] and boss3d['tris'] > 2000 and boss3d['meshes'] >= 8 and upright,
-              {k: boss3d[k] for k in ['mode', 'tris', 'meshes']})
+        # No.001-D6: the boss is the shipped 2D illustration even though the board
+        # keeps WebGL. The 3D rig is kept in the source but must not be initialised.
+        page.evaluate("() => MONBLO.boss.setState('idle')"); page.wait_for_timeout(220)
+        boss2d = page.evaluate("""() => {
+            const b = MONBLO.boss, fb = b.fallback, ctx = b.ctx2d;
+            const d = ctx.getImageData(0, 0, fb.width, fb.height).data;
+            let painted = 0, top = 0, bottom = 0;
+            for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 24) { painted++; const y = Math.floor((i / 4) / fb.width);
+              if (y < fb.height / 2) top++; else bottom++; }
+            return {mode: b.mode, lastDraw: b.lastDraw, hasGL: !!b.gl, tris: b.triCount || 0,
+              fbDisplay: getComputedStyle(fb).display, painted, top, bottom, ratio: b.img ? b.img.height / b.img.width : 0,
+              drawRatio: fb.height / fb.width};
+        }""")
+        fb_pixels_min = 2000
+        check('D6: boss is the 2D illustration, 3D rig not initialised',
+              boss2d['mode'] == 'Canvas 2D' and boss2d['lastDraw'] == '2d' and not boss2d['hasGL'] and boss2d['tris'] == 0
+              and boss2d['fbDisplay'] != 'none' and boss2d['painted'] > fb_pixels_min, boss2d)
+        # Compare the painted picture with the shipped image, normal vs flipped:
+        # the normal match must win, which rules out an upside-down drawImage.
+        orient = page.evaluate("""() => {
+            const b = MONBLO.boss, fb = b.fallback, img = b.img, N = 32;
+            const W = fb.width, H = fb.height;
+            const scale = Math.min(W * .98 / img.width, H * .98 / img.height);
+            const iw = img.width * scale, ih = img.height * scale;
+            const sx = (W - iw) / 2, sy = (H - ih) / 2 + H * 0.03;
+            const grab = (src, dx, dy, dw, dh, flip) => {
+              const c = document.createElement('canvas'); c.width = c.height = N;
+              const g = c.getContext('2d');
+              g.translate(0, flip ? N : 0); g.scale(1, flip ? -1 : 1);
+              g.drawImage(src, dx, dy, dw, dh, 0, 0, N, N);
+              const d = g.getImageData(0, 0, N, N).data, a = new Float32Array(N * N * 3);
+              for (let i = 0; i < N * N; i++) { a[i*3] = d[i*4]; a[i*3+1] = d[i*4+1]; a[i*3+2] = d[i*4+2]; }
+              return a;
+            };
+            const seen = grab(fb, sx, sy, iw, ih, false);
+            const ref = grab(img, 0, 0, img.width, img.height, false);
+            const refFlip = grab(img, 0, 0, img.width, img.height, true);
+            let dn = 0, df = 0;
+            for (let i = 0; i < seen.length; i++) { dn += Math.abs(seen[i] - ref[i]); df += Math.abs(seen[i] - refFlip[i]); }
+            const norm = seen.length / 3;
+            return {normal: +(dn / norm).toFixed(2), flipped: +(df / norm).toFixed(2),
+              drawnAspect: +(iw / ih).toFixed(3), imgAspect: +(img.width / img.height).toFixed(3)};
+        }""")
+        check('D6: boss art fills the stage and is drawn upright (not flipped)',
+              orient['normal'] < orient['flipped'] * 0.5
+              and abs(orient['drawnAspect'] - orient['imgAspect']) < 0.02, orient)
+        # nothing of the boss image may run off the stage canvas
+        check('D6: boss art is fully inside the stage canvas',
+              boss2d['top'] > 0 and boss2d['bottom'] > 0, boss2d)
 
         # ---------- Pro gate before the great boss ----------
         page.evaluate("() => MONBLO.setPro(false)")
@@ -449,7 +491,7 @@ def main():
         preview = page.evaluate("""async () => ({native: MONBLO.native.available(),
             buy: await MONBLO.native.purchasePro(), version: MONBLO.version}) """)
         check('C: browser build has no store bridge (safe fallback)',
-              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001d5', preview)
+              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001d6', preview)
         blocked = page.evaluate("""async () => { MONBLO.setPro(false); window.MONBLONative = {isPro: () => true};
             const before = MONBLO.pro; MONBLO.setPro(true); const after = MONBLO.pro;
             const nativePro = await MONBLO.native.isPro(); delete window.MONBLONative; return {before, after, nativePro}; }""")
@@ -723,7 +765,7 @@ def main():
             boss: MONBLO.boss.mode, csp: document.querySelector('meta[http-equiv="Content-Security-Policy"]').content}) """)
         check('C: source version loads its CSS / JS / icon under the CSP',
               src['screen'] == 'opening' and src['icon'] == [192, 192]
-              and float(src['css'].replace('px', '')) > 30 and 'WebGL' in src['boss']
+              and float(src['css'].replace('px', '')) > 30 and src['boss'] == 'Canvas 2D'
               and not src_errors, [src, src_errors[:3]])
         check('C: CSP allows local files but blocks the network',
               "script-src 'self'" in src['csp'] and "connect-src 'none'" in src['csp']

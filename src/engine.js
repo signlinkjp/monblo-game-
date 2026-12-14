@@ -15,7 +15,7 @@
     PLAYER_MAX_HP, QUAD_LINES } = D;
 
   class Game {
-    constructor({ width = 10, height = 17, rng = Math.random, onEvent = () => {}, mode = 'story' } = {}) {
+    constructor({ width = 10, height = 20, rng = Math.random, onEvent = () => {}, mode = 'story' } = {}) {
       Object.assign(this, { width, height, rng, onEvent });
       this.mode = D.isMode(mode) ? mode : 'story';
       this.reset();
@@ -200,8 +200,8 @@
         if (row.every(v => v >= 0)) {
           rows.push(y);
           for (let x = 0; x < this.width; x++) {
-            cells.push({ x, y, id: row[x] });
-            counts[row[x]]++;
+            if (row[x] < WEAPONS.length) cells.push({ x, y, id: row[x] });
+            if (row[x] < WEAPONS.length) counts[row[x]]++;
           }
         }
       }
@@ -232,6 +232,7 @@
       }
       const hits = weaponHits(weapon, total, special);
       this.score += total * 10;
+      this.registerClear(n);
       const attack = this.hitBoss(total, {
         weapon: weaponId, n, combo: comboAtClear, rows, cells, special, hits,
         hammer: hammerUsed, fire: !!weapon.fire
@@ -239,8 +240,6 @@
       // The weapon's own attack grants its one-shot buff for the NEXT attack.
       // Skipped when the boss changed (buffs are cleared on boss change).
       if (attack && this.status === 'playing' && attack.boss === this.bossIndex) this.grantBuff(weaponId);
-      // Shield charges are gained by the clear itself (No.001-D3).
-      this.registerClear(n);
       if (this.status === 'playing') this.spawn();
     }
 
@@ -315,6 +314,20 @@
     /* Boss attack (No.001-D3). The stored shield charges block it completely;
        otherwise one heart is lost. Charges reset for the next cycle. The
        aegis weapon buff (shield) also blocks one hit. */
+    // Neutral garbage occupies empty mid-board cells; never overlaps the active piece.
+    placeGarbage(count) {
+      const occupied = new Set(this.piece ? this.piece.shape.map(([x,y]) => `${this.piece.x+x},${this.piece.y+y}`) : []);
+      const options = [], out = [];
+      for (let y = Math.ceil(this.height*.30); y < Math.floor(this.height*.70); y++)
+        for (let x=0; x<this.width; x++)
+          if (this.board[y][x] === -1 && !occupied.has(`${x},${y}`) && this.board[y].filter(v=>v===-1).length>1) options.push([x,y]);
+      while (options.length && out.length<count) {
+        const [x,y] = options.splice(Math.min(options.length-1,Math.floor(this.rng()*options.length)),1)[0];
+        if (this.board[y].filter(v=>v===-1).length<=1) continue;
+        this.board[y][x] = WEAPONS.length; out.push({x,y});
+      }
+      return out;
+    }
     enemyAttack() {
       if (this.status !== 'playing') return;
       const boss = this.boss;
@@ -326,7 +339,9 @@
       this.attackClock = 0;
       this.resetGuardCharges();
       this.playerHP = Math.max(0, this.playerHP - damage);
+      const garbage = damage > 0 && this.playerHP > 0 ? this.placeGarbage(boss.garbage || 0) : [];
       this.emit('enemy', {
+        garbage,
         damage, guard: charged, aegis: shieldUsed, quads: quadsAtAttack,
         boss: boss.id, hp: this.playerHP, max: PLAYER_MAX_HP
       });

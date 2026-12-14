@@ -43,7 +43,7 @@
   // ---------- systems ----------
   const game = new Game({ onEvent: onEvent });
   const renderer = new BoardRenderer($('board'), document.querySelector('.boardwrap'), { quality: settings.quality });
-  const boss = new BossRenderer($('bossCv'), { quality: settings.quality });
+  const boss = new BossRenderer($('bossCv'), { quality: settings.quality, force2d: true });
   const fx = new FX($('fx'), { quality: settings.quality });
   const sound = new MonbloSound.Sound({ muted: settings.muted, volume: settings.volume });
   const controls = new MonbloControls.Controls(game, {
@@ -69,7 +69,7 @@
     game, renderer, boss, fx, sound, get screen() { return current; },
     get pro() { return pro; }, setPro, ui: { show, openSheet, closeSheet, start, pause, restart, home, share, startMode },
     startMode: (m) => startMode(m),
-    settings: () => ({ ...settings }), version: 'no001d5', native: B,
+    settings: () => ({ ...settings }), version: 'no001d6', native: B,
     get playerName() { return playerName(); },
     get mode() { return mode; }, get records() { return JSON.parse(JSON.stringify(records)); }
   };
@@ -246,8 +246,13 @@
     setText('lines', String(game.lines));
     $('bossBar').style.width = `${(game.bossHP / b.hp) * 100}%`;
     $('enemyBar').style.width = Math.min(100, (game.attackClock / b.interval) * 100) + '%';
-    $('buffHammer').classList.toggle('on', game.buffs.hammer > 0);
-    $('buffShield').classList.toggle('on', game.buffs.shield > 0);
+    const japanese=document.documentElement.lang !== 'en';
+    setText('bossGuardLabel',japanese?'自動防御':'Guard');
+    setText('bossHealLabel',japanese?'回復':'Heal');
+    setText('bossGuardCount',`${Math.min(game.quads, guardAt)}/${guardAt}`);
+    setText('bossHealCount',`${Math.min(game.quads, healAt)}/${healAt}`);
+    setText('bossPenalty', (japanese?'被弾でお邪魔+':'Hit: blocks +')+(b.garbage||0));
+    setText('bossTimerTop',Math.ceil(leftMs/1000)+'s');
     if (now > toastUntil) {
       const near = leftMs < 5000 && game.status === 'playing' && running;
       $('warn').textContent = near ? L.t('toast.near') : '';
@@ -312,7 +317,7 @@
     ctx.fillStyle = 'rgba(190,230,250,.85)';
     ctx.font = '700 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('7 WEAPONS  ·  3 BOSSES  ·  10 × 17', W / 2, 78);
+    ctx.fillText('7 WEAPONS  ·  3 BOSSES  ·  10 × 20', W / 2, 78);
     if (pro) {
       ctx.fillStyle = '#ffd479';
       ctx.font = '900 9px system-ui, sans-serif';
@@ -411,7 +416,7 @@
           toast(L.t('toast.aegis'), 1500);
         } else {
           $('app').classList.remove('hurt'); void $('app').offsetWidth; $('app').classList.add('hurt');
-          sound.hurt(); toast(L.t('toast.hit', { n: e.damage }), 1400);
+          sound.hurt(); toast(L.t('toast.hit', { n: e.damage }) + (e.garbage?.length ? (document.documentElement.lang==='en'?' / Blocks +':' / 邪魔 +')+e.garbage.length : ''), 1400);
           MonbloSound.Haptics.pulse(settings.vibrate ? [40, 30, 40] : 0);
         }
         break;
@@ -522,7 +527,7 @@
     const r = wrap.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const availW = Math.max(60, r.width - 6), availH = Math.max(100, r.height - 6);
-    const ratio = game.width / game.height;      // No.001-D3: 10 x 17
+    const ratio = game.width / game.height;      // D6: 10 x 20
     let h = availH, w = h * ratio;
     if (w > availW) { w = availW; h = w / ratio; }
     $('board').style.width = Math.round(w) + 'px';

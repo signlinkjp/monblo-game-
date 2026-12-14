@@ -66,21 +66,21 @@
   const BOSSES = [
     {
       id: 0, name: 'フロスト', nameEn: 'Frost', rank: '小ボス', rankEn: 'MINI BOSS',
-      hp: 1000, interval: 50000, damage: 1, guardAt: 2, healAt: 4,
+      hp: 1000, interval: 50000, damage: 1, guardAt: 2, healAt: 4, garbage: 0,
       asset: 'ice', element: '氷',
       palette: { rim: '#9fe9ff', emissive: '#2fb8ff', hit: '#e6fbff', aura: 'rgba(70,190,255,0.55)' },
       mouth: [0.52, 0.47], aura: 'ice'
     },
     {
       id: 1, name: 'マグマ', nameEn: 'Magma', rank: '中ボス', rankEn: 'MID BOSS',
-      hp: 1800, interval: 40000, damage: 1, guardAt: 3, healAt: 5,
+      hp: 1800, interval: 40000, damage: 1, guardAt: 2, healAt: 4, garbage: 1,
       asset: 'lava', element: '土',
       palette: { rim: '#ffcf8a', emissive: '#ff6a1f', hit: '#fff0d6', aura: 'rgba(255,120,40,0.55)' },
       mouth: [0.5, 0.42], aura: 'lava'
     },
     {
       id: 2, name: 'ドラゴ', nameEn: 'Drago', rank: '大ボス', rankEn: 'GREAT BOSS',
-      hp: 2800, interval: 30000, damage: 1, guardAt: 4, healAt: 6,
+      hp: 2800, interval: 30000, damage: 1, guardAt: 2, healAt: 4, garbage: 2,
       asset: 'dragon', element: '炎',
       palette: { rim: '#ffb9a8', emissive: '#ff3f3f', hit: '#fff1ee', aura: 'rgba(255,70,60,0.55)' },
       mouth: [0.55, 0.4], aura: 'flame'

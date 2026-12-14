@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MONBLO!!">
 <meta name="description" content="MONBLO!! — 逆重力武器ブロックバトル。ブロックで武器を鍛えてボスを討て。">
-<title>MONBLO!! | No.001-D5</title>
+<title>MONBLO!! | No.001-D6</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icon/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon/icon-180.png">
@@ -41,6 +41,7 @@
           <span id="bossState" class="state">待機</span>
         </div>
       </div>
+      <div class="bossRules" aria-label="Battle conditions"><div>🛡 <span id="bossGuardLabel">自動防御</span> <b id="bossGuardCount">0/2</b></div><div>♥ <span id="bossHealLabel">回復</span> <b id="bossHealCount">0/4</b></div><div id="bossPenalty">被弾でお邪魔+0</div></div><div class="bossTimerTop" id="bossTimerTop">50s</div>
       <div class="bossFoot">
         <span id="bossHP" class="hpText">HP 1000/1000</span>
         <div class="meter boss"><i id="bossBar"></i></div>
@@ -56,21 +57,16 @@
       <span id="stage" class="stage">1 / 3</span>
     </section>
 
-    <section class="tracks">
-      <span id="guardProgress" class="track guard" aria-label="防御チャージ">🛡 <b id="guardText">0/2</b></span>
-      <span id="healProgress" class="track heal" aria-label="回復チャージ">♥+ <b id="healText">0/4</b></span>
-    </section>
-
-    <section class="play">
+<section class="play">
       <aside class="leftRail">
         <div class="stats">
+          <div class="tracks">
+      <span id="guardProgress" class="track guard" aria-label="防御チャージ">🛡 <b id="guardText">0/2</b></span>
+      <span id="healProgress" class="track heal" aria-label="回復チャージ">♥+ <b id="healText">0/4</b></span>
+    </div>
           <small data-i18n="hud.score">SCORE</small><strong id="score">0</strong>
           <small data-i18n="hud.combo">COMBO</small><strong id="combo">—</strong>
           <small data-i18n="hud.lines">LINES</small><strong id="lines">0</strong>
-          <div class="buffs">
-            <span id="buffHammer" class="buff" data-i18n="hud.hammer" data-i18n-title="hud.hammer">槌 +15%</span>
-            <span id="buffShield" class="buff" data-i18n="hud.shield" data-i18n-title="hud.shield">盾 無効</span>
-          </div>
         </div>
         <div class="swordPad">
           <button id="soft" class="pad soft" data-i18n-aria="game.softAria" aria-label="剣の刃（上ボタン）：長押しでスピードアップ">
@@ -95,7 +91,7 @@
       </aside>
 
       <div class="boardwrap">
-        <canvas id="board" aria-label="逆重力パズル盤面 10列17行"></canvas>
+        <canvas id="board" aria-label="逆重力パズル盤面 10列20行"></canvas>
         <div id="overlay">
           <h2 id="overlayTitle" data-i18n="overlay.title">武器を鍛え、討ち倒せ。</h2>
           <p id="overlayText" data-i18n-html="overlay.body">ブロックは下から上へ。<br>横一列を完成させて武器を鍛え、ボスへ撃ち込め！</p>
@@ -161,7 +157,7 @@
     </section>
 
     <footer>
-      <span data-i18n="footer">NO.001-D5 • 3D BOSS UPDATE</span>
+      <span data-i18n="footer">NO.001-D6 • BATTLE UPDATE</span>
       <span id="renderer" class="renderer">Canvas 2D</span>
       <span id="fps">-- fps</span>
     </footer>
@@ -219,7 +215,7 @@
     </div>
     <footer class="homeFoot">
       <span data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</span>
-      <span>NO.001-D5</span>
+      <span>NO.001-D6</span>
     </footer>
   </div>
 

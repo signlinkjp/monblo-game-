@@ -1,5 +1,5 @@
 /* No.001-D3 tests: hearts, automatic guard from 4-line clears, the heal charge,
-   the 10 x 17 board, heart carry-over between stages and the screen changes
+   the 10 x 20 board, heart carry-over between stages and the screen changes
    (hearts HUD, guard / heal meters, player name, no control caption). */
 const { test } = require('node:test');
 const a = require('node:assert/strict');
@@ -21,12 +21,12 @@ function quad(g, lines = 4, id = 2) {
   g.lock();
 }
 
-test('D3: a new game starts with 5 hearts and a 10 x 17 board', () => {
+test('D3: a new game starts with 5 hearts and a 10 x 20 board', () => {
   const g = make();
   a.equal(g.playerHP, 5);
   a.equal(g.maxHP, 5);
   a.equal(g.width, 10);
-  a.equal(g.height, 17);
+  a.equal(g.height, 20);
   a.equal(g.bossHP, 1000);
   a.equal(g.boss.name, 'フロスト');
   a.equal(g.guard, false);
@@ -88,18 +88,18 @@ test('D3: heal never exceeds 5 hearts', () => {
   a.equal(g.playerHP, 5);
 });
 
-test('D3: mid boss needs 3 charges, great boss 4', () => {
+test('D3: all bosses need 2 guard charges and 4 heal charges', () => {
   const g = make();
   g.bossIndex = 1; g.bossDef = BOSSES[1]; g.bossHP = BOSSES[1].hp;
-  a.equal(g.guardAt, 3);
-  a.equal(g.healAt, 5);
-  g.quads = 2;
+  a.equal(g.guardAt, 2);
+  a.equal(g.healAt, 4);
+  g.quads = 1;
   a.equal(g.guard, false);
-  g.quads = 3;
+  g.quads = 2;
   a.equal(g.guard, true);
   g.bossIndex = 2; g.bossDef = BOSSES[2]; g.bossHP = BOSSES[2].hp;
-  a.equal(g.guardAt, 4);
-  a.equal(g.healAt, 6);
+  a.equal(g.guardAt, 2);
+  a.equal(g.healAt, 4);
 });
 
 test('D3: story keeps the remaining hearts when the next boss appears', () => {
@@ -143,8 +143,8 @@ test('D3: hand-over constants — 5 hearts, 4-line charge, 300 ms drop guard', (
   a.equal(D.DROP_DEBOUNCE_MS, 300);
   a.deepEqual(BOSSES.map(b => [b.name, b.hp, b.interval, b.guardAt, b.healAt]), [
     ['フロスト', 1000, 50000, 2, 4],
-    ['マグマ', 1800, 40000, 3, 5],
-    ['ドラゴ', 2800, 30000, 4, 6]
+    ['マグマ', 1800, 40000, 2, 4],
+    ['ドラゴ', 2800, 30000, 2, 4]
   ]);
 });
 
@@ -169,5 +169,5 @@ test('D3: both languages describe hearts, auto guard and the heal', () => {
   }
   a.match(L.dict('ja')['howto.p3'], /5/);
   a.match(L.dict('en')['howto.p3'], /5 hearts/);
-  a.match(L.dict('ja')['footer'], /NO\.001-D5/);
+  a.match(L.dict('ja')['footer'], /NO\.001-D6/);
 });

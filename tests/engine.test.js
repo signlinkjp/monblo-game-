@@ -4,7 +4,7 @@
    and the A base table 18/48/95/170 are unchanged. */
 const {test}=require('node:test');const a=require('node:assert/strict');const {Game,WEAPONS,BOSSES,rotate}=require('../src/engine');const make=()=>new Game({rng:()=>.5});
 test('seven unique four-cell weapons',()=>{a.equal(WEAPONS.length,7);for(const w of WEAPONS)a.equal(new Set(w.shape.map(String)).size,4);});
-test('board is 10 columns x 17 rows (No.001-D3)',()=>{const g=make();a.equal(g.width,10);a.equal(g.height,17);a.equal(g.board.length,17);a.equal(g.board[0].length,10);});
+test('board is 10 columns x 20 rows (No.001-D6)',()=>{const g=make();a.equal(g.width,10);a.equal(g.height,20);a.equal(g.board.length,20);a.equal(g.board[0].length,10);});
 test('spawn at bottom; automatic gravity up',()=>{let g=make(),y=g.piece.y;g.tick(g.speed);a.equal(g.piece.y,y-1);});
 test('walls reject movement',()=>{let g=make();while(g.move(-1));a.equal(g.move(-1),false);a.equal(g.piece.x,0);});
 test('rotation preserves cells and full cycle',()=>{for(const w of WEAPONS){let s=w.shape;for(let i=0;i<4;i++)s=rotate(s);a.deepEqual(s.map(String).sort(),w.shape.map(String).sort());}});

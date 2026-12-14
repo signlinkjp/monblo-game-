@@ -239,6 +239,7 @@ void main(){
         for (let x = 0; x < cols; x++) {
           const id = game.board[y][x];
           if (id < 0) { push(x, y, empty, 1, 0, 0, -1); continue; }
+          if (id === WEAPONS.length) { push(x, y, rgb('#667380'), 1, 1, 1, WEAPONS.length); continue; }
           const w = WEAPONS[id];
           if (!w) { push(x, y, empty, 1, 0, 0, -1); continue; }
           push(x, y, COLORS[id], 1, 1, id % 3, id);
@@ -299,6 +300,11 @@ void main(){
           ctx.globalAlpha = .20; ctx.fillStyle = '#8fdcff';
           ctx.beginPath(); ctx.arc(px + ww / 2, py + hh / 2, cw * .04, 0, 7); ctx.fill();
           return;
+        }
+        if (id === WEAPONS.length) {
+          ctx.globalAlpha=1; ctx.fillStyle='#65717e'; rr(px,py,ww,hh,cw*.12); ctx.fill();
+          ctx.strokeStyle='#d5e4ec';ctx.lineWidth=Math.max(1,cw*.035);ctx.stroke();
+          ctx.beginPath();ctx.moveTo(px+ww*.25,py+hh*.25);ctx.lineTo(px+ww*.75,py+hh*.75);ctx.moveTo(px+ww*.75,py+hh*.25);ctx.lineTo(px+ww*.25,py+hh*.75);ctx.stroke();return;
         }
         const wp = WEAPONS[id];
         ctx.globalAlpha = alpha;
