@@ -223,8 +223,8 @@ test('B: No.001-D3 boss table 1000/1800/2800, 1 heart a hit',()=>{
   a.deepEqual(BOSSES.map(b=>b.hp),[1000,1800,2800]);
   a.deepEqual(BOSSES.map(b=>b.damage),[1,1,1]);
   a.deepEqual(BOSSES.map(b=>b.interval),[50000,40000,30000]);
-  a.deepEqual(BOSSES.map(b=>b.guardAt),[2,3,4]);
-  a.deepEqual(BOSSES.map(b=>b.healAt),[4,5,6]);
+  a.deepEqual(BOSSES.map(b=>b.guardAt),[1,1,1]);
+  a.deepEqual(BOSSES.map(b=>b.healAt),[2,2,2]);
 });
 
 test('B: snapshot exposes HUD buffs, hearts and next queue',()=>{

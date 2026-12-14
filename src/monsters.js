@@ -701,7 +701,7 @@ void main(){
       this.fallback.className = canvas.className;
       this.fallback.style.display = 'none';
       canvas.insertAdjacentElement('afterend', this.fallback);
-      this.ctx2d = this.fallback.getContext('2d');
+      this.ctx2d = this.fallback.getContext('2d');this.force2d=!!opts.force2d;if(this.force2d){this.glFailed=true;this.fallback.style.display='block';return;}
       try { this.initGL(); } catch (e) { console.warn('boss 3D fallback', e); this.glFailed = true; this.mode = 'Canvas 2D (3D unavailable)'; }
       canvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault(); this.lost = true;
@@ -761,7 +761,7 @@ void main(){
         img.src = src;
         this.imgSrc = src;
       }
-      try { this.build(def); } catch (e) { console.warn('boss build', e); }
+      if(!this.force2d)try { this.build(def); } catch (e) { console.warn('boss build', e); }
       if (onReady && !src) onReady(null);
     }
 
@@ -1151,7 +1151,7 @@ void main(){
       ctx.clearRect(0, 0, W, H);
       if (!this.img) return;
       const t = time * 0.001;
-      const iw = W * 0.82, ih = H * 0.82 * (this.img.height / this.img.width) * (W / H) * (H / W);
+      const scale=Math.min(W*.95/this.img.width,H*.98/this.img.height);const iw=this.img.width*scale,ih=this.img.height*scale;if(this.force2d&&this.state!=='idle'&&this.state!=='defeat'&&time-this.stateAt>=this.stateDur)this.state='idle';
       ctx.save();
       ctx.globalAlpha = 1;
       ctx.translate(W / 2, H / 2 + H * 0.03);
@@ -1161,7 +1161,7 @@ void main(){
       ctx.drawImage(this.img, -iw / 2, -ih / 2, iw, ih);
       ctx.restore();
       this.lastDraw = '2d';
-      this.mode = 'Canvas 2D (fallback)';
+      this.mode = this.force2d?'Canvas 2D':'Canvas 2D (fallback)';
       this.canvas.style.visibility = 'hidden';
       this.fallback.style.display = 'block';
     }

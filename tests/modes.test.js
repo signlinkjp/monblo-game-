@@ -177,7 +177,7 @@ test('C: time attack kill scores the flat bonus and loops bosses', () => {
   a.equal(g.timeLeft, 120000);
 });
 
-test('C: story mode is unchanged — no kill bonus, three stages, victory', () => {
+test('C: story mode loops after three bosses without kill bonus', () => {
   const g = make();
   const score0 = g.score;
   g.bossHP = 1;
@@ -191,7 +191,7 @@ test('C: story mode is unchanged — no kill bonus, three stages, victory', () =
   a.equal(g.timeLeft, 0);
   g.hitBoss(BOSSES[1].hp, { weapon: 0 });
   g.hitBoss(BOSSES[2].hp, { weapon: 0 });
-  a.equal(g.status, 'won');
+  a.equal(g.status, 'playing'); a.equal(g.round, 2); a.equal(g.bossIndex,0);
 });
 
 test('C: reset switches mode and clears wave / kills / timer', () => {

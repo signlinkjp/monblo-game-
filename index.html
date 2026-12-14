@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MONBLO!!">
 <meta name="description" content="MONBLO!! — 逆重力武器ブロックバトル。ブロックで武器を鍛えてボスを討て。">
-<title>MONBLO!! | No.001-D5</title>
+<title>MONBLO!! | No.001-D8</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icon/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon/icon-180.png">
@@ -67,10 +67,7 @@
           <small data-i18n="hud.score">SCORE</small><strong id="score">0</strong>
           <small data-i18n="hud.combo">COMBO</small><strong id="combo">—</strong>
           <small data-i18n="hud.lines">LINES</small><strong id="lines">0</strong>
-          <div class="buffs">
-            <span id="buffHammer" class="buff" data-i18n="hud.hammer" data-i18n-title="hud.hammer">槌 +15%</span>
-            <span id="buffShield" class="buff" data-i18n="hud.shield" data-i18n-title="hud.shield">盾 無効</span>
-          </div>
+          <div id="penalty" class="penalty">被弾でお邪魔+0</div>
         </div>
         <div class="swordPad">
           <button id="soft" class="pad soft" data-i18n-aria="game.softAria" aria-label="剣の刃（上ボタン）：長押しでスピードアップ">
@@ -84,18 +81,13 @@
             <button id="left" class="pad move" aria-label="左へ移動"><span class="chev" aria-hidden="true">◀</span></button>
             <button id="right" class="pad move" aria-label="右へ移動"><span class="chev" aria-hidden="true">▶</span></button>
           </div>
-          <button id="launch" class="pad launch" data-i18n-aria="game.dropAria" aria-label="剣の持ち手（下ボタン）：一気に配置">
-            <span class="guard" aria-hidden="true"></span>
-            <span class="grip" aria-hidden="true"></span>
-            <span class="gripGem" aria-hidden="true"></span>
-            <span class="arrow" aria-hidden="true">▼</span>
-          </button>
+          <div class="pad launch decorative" aria-hidden="true"><span class="guard"></span><span class="grip"></span><span class="gripGem"></span></div>
           <span class="hiltBar" aria-hidden="true"></span>
         </div>
       </aside>
 
       <div class="boardwrap">
-        <canvas id="board" aria-label="逆重力パズル盤面 10列17行"></canvas>
+        <canvas id="board" aria-label="逆重力パズル盤面 10列20行"></canvas>
         <div id="overlay">
           <h2 id="overlayTitle" data-i18n="overlay.title">武器を鍛え、討ち倒せ。</h2>
           <p id="overlayText" data-i18n-html="overlay.body">ブロックは下から上へ。<br>横一列を完成させて武器を鍛え、ボスへ撃ち込め！</p>
@@ -106,6 +98,7 @@
 
       <aside class="rightRail">
         <div id="next" aria-label="ネクスト"></div>
+        <div class="rightControls"><button id="launch" class="quickForge" data-i18n-aria="game.dropAria" aria-label="一気に配置">⤒</button>
         <button id="shield" aria-label="盾 タップで回転">
           <span class="shieldAura" aria-hidden="true"></span>
           <svg viewBox="0 0 100 118" aria-hidden="true">
@@ -156,12 +149,12 @@
             <ellipse cx="46.6" cy="52" rx="3.2" ry="2.2" fill="#ffffff" opacity=".8"/>
             <text x="50" y="61.5" text-anchor="middle" fill="#03212f" font-size="13" font-weight="700" opacity=".78">⟳</text>
           </svg>
-        </button>
+        </button></div>
       </aside>
     </section>
 
     <footer>
-      <span data-i18n="footer">NO.001-D5 • 3D BOSS UPDATE</span>
+      <span data-i18n="footer">NO.001-D8 • BATTLE UPDATE</span>
       <span id="renderer" class="renderer">Canvas 2D</span>
       <span id="fps">-- fps</span>
     </footer>
@@ -219,7 +212,7 @@
     </div>
     <footer class="homeFoot">
       <span data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</span>
-      <span>NO.001-D5</span>
+      <span>NO.001-D8</span>
     </footer>
   </div>
 

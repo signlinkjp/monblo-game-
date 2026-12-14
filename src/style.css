@@ -476,3 +476,6 @@ body{
   .brand h1{font-size:calc(26px*var(--fs))}
   .fullScreen{padding-left:8vw;padding-right:8vw}
 }
+
+.boardwrap{align-items:flex-start}.pad.decorative{pointer-events:none;height:36px;width:50%;align-self:center}.rightControls{display:flex;flex-direction:column;align-items:center;gap:8px}.quickForge{width:90%;min-height:42px;border:1px solid #ffe6a8;border-radius:10px;background:linear-gradient(#ffe6a8,#9e6e25);color:#182133;font-size:25px;font-weight:900;touch-action:none}.quickForge.pressed{filter:brightness(1.3)}#shield svg{width:100%;height:auto;max-height:90px}.penalty{font-size:9px;color:#ffac9a}.play{grid-template-columns:minmax(57px,22%) minmax(0,1fr) minmax(52px,19%)}
+@media(max-height:640px){.quickForge{min-height:32px}#shield svg{max-height:56px}.rightControls{gap:4px}}

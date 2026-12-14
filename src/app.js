@@ -43,7 +43,7 @@
   // ---------- systems ----------
   const game = new Game({ onEvent: onEvent });
   const renderer = new BoardRenderer($('board'), document.querySelector('.boardwrap'), { quality: settings.quality });
-  const boss = new BossRenderer($('bossCv'), { quality: settings.quality });
+  const boss = new BossRenderer($('bossCv'), { quality: settings.quality, force2d:true });
   const fx = new FX($('fx'), { quality: settings.quality });
   const sound = new MonbloSound.Sound({ muted: settings.muted, volume: settings.volume });
   const controls = new MonbloControls.Controls(game, {
@@ -232,7 +232,7 @@
     setText('seconds', Math.ceil(leftMs / 1000) + 's');
     $('seconds').classList.toggle('near', leftMs <= 5000 && game.status === 'playing' && running);
     if (game.mode === 'story') {
-      setText('stage', `${game.level} / 3`);
+      setText('stage',game.round===1?`${game.level} / 3`:`${settings.lang==='en'?'FAST':'高速'} ${game.round} · ${game.level}/3`);
       $('stage').classList.remove('low');
     } else if (game.mode === 'endless') {
       setText('stage', L.t('hud.kills', { n: game.kills }));
@@ -246,8 +246,7 @@
     setText('lines', String(game.lines));
     $('bossBar').style.width = `${(game.bossHP / b.hp) * 100}%`;
     $('enemyBar').style.width = Math.min(100, (game.attackClock / b.interval) * 100) + '%';
-    $('buffHammer').classList.toggle('on', game.buffs.hammer > 0);
-    $('buffShield').classList.toggle('on', game.buffs.shield > 0);
+    setText('penalty',(settings.lang==='en'?'Hit: block +':'被弾でお邪魔+')+(b.garbage||0));
     if (now > toastUntil) {
       const near = leftMs < 5000 && game.status === 'playing' && running;
       $('warn').textContent = near ? L.t('toast.near') : '';
@@ -312,7 +311,7 @@
     ctx.fillStyle = 'rgba(190,230,250,.85)';
     ctx.font = '700 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('7 WEAPONS  ·  3 BOSSES  ·  10 × 17', W / 2, 78);
+    ctx.fillText('7 WEAPONS  ·  3 BOSSES  ·  10 × 20', W / 2, 78);
     if (pro) {
       ctx.fillStyle = '#ffd479';
       ctx.font = '900 9px system-ui, sans-serif';
@@ -430,11 +429,12 @@
         boss.setState('defeat');
         setBossState('defeat');
         sound.defeat();
-        const more = game.mode === 'story' ? game.bossIndex < BOSSES.length - 1 : game.status === 'playing';
+        const more = game.status === 'playing';
         if (more) setTimeout(() => { if (game.status === 'playing') showBoss(game.boss); }, 1250);
         break;
       }
       case 'nextBoss': {
+        sound.startBgm(game.bossIndex);
         if (game.mode === 'story' && game.bossIndex === 2 && !pro) { showProGate(); break; }
         if (game.mode === 'endless') toast(L.t('toast.wave', { n: game.wave, kills: game.kills }), 1900);
         else if (game.mode === 'timeattack') toast(L.t('toast.kill', { n: game.kills }), 1500);
@@ -522,7 +522,7 @@
     const r = wrap.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const availW = Math.max(60, r.width - 6), availH = Math.max(100, r.height - 6);
-    const ratio = game.width / game.height;      // No.001-D3: 10 x 17
+    const ratio = game.width / game.height;      // No.001-D3: 10 x 20
     let h = availH, w = h * ratio;
     if (w > availW) { w = availW; h = w / ratio; }
     $('board').style.width = Math.round(w) + 'px';
