@@ -14,11 +14,11 @@
       desc: '貫通・攻撃+10%'
     },
     {
-      id: 1, type: 'O', name: '黄金守護盾', nameEn: 'Golden Aegis', elementEn: 'Light', roleEn: 'Guard / Reflect', element: '光', role: '防御・反射', special: '聖光反射陣', specialEn: 'Aegis Radiance',
+      id: 1, type: 'O', name: '黄金守護盾', nameEn: 'Golden Aegis', elementEn: 'Light', roleEn: 'Light strike', element: '光', role: '光属性攻撃', special: '聖光反射陣', specialEn: 'Aegis Radiance',
       color: '#c9a35a', core: '#3a2b12', edge: '#fff1c9', glyph: 'shield',
       shape: [[0, 0], [1, 0], [0, 1], [1, 1]],
-      mult: 0.75, hits: 'single', buff: 'shield',
-      desc: '攻撃75%・次の被弾を無効(1回)'
+      mult: 0.75, hits: 'single',
+      desc: '攻撃75%・防御は4ライン同時消し共通'
     },
     {
       id: 2, type: 'T', name: '紫鋼戦槌', nameEn: 'Violet Steel Maul', elementEn: 'Earth', roleEn: 'Armour Break', element: '土', role: '装甲破壊', special: '大地粉砕撃', specialEn: 'Tectonic Crush',
@@ -66,21 +66,21 @@
   const BOSSES = [
     {
       id: 0, name: 'フロスト', nameEn: 'Frost', rank: '小ボス', rankEn: 'MINI BOSS',
-      hp: 1000, interval: 50000, damage: 1, guardAt: 2, healAt: 4, garbage: 0,
+      hp: 1000, interval: 50000, damage: 1, guardAt: 1, healAt: 2, garbage: 0,
       asset: 'ice', element: '氷',
       palette: { rim: '#9fe9ff', emissive: '#2fb8ff', hit: '#e6fbff', aura: 'rgba(70,190,255,0.55)' },
       mouth: [0.52, 0.47], aura: 'ice'
     },
     {
       id: 1, name: 'マグマ', nameEn: 'Magma', rank: '中ボス', rankEn: 'MID BOSS',
-      hp: 1800, interval: 40000, damage: 1, guardAt: 2, healAt: 4, garbage: 1,
+      hp: 1800, interval: 40000, damage: 1, guardAt: 1, healAt: 2, garbage: 1,
       asset: 'lava', element: '土',
       palette: { rim: '#ffcf8a', emissive: '#ff6a1f', hit: '#fff0d6', aura: 'rgba(255,120,40,0.55)' },
       mouth: [0.5, 0.42], aura: 'lava'
     },
     {
       id: 2, name: 'ドラゴ', nameEn: 'Drago', rank: '大ボス', rankEn: 'GREAT BOSS',
-      hp: 2800, interval: 30000, damage: 1, guardAt: 2, healAt: 4, garbage: 2,
+      hp: 2800, interval: 30000, damage: 1, guardAt: 1, healAt: 2, garbage: 1,
       asset: 'dragon', element: '炎',
       palette: { rim: '#ffb9a8', emissive: '#ff3f3f', hit: '#fff1ee', aura: 'rgba(255,70,60,0.55)' },
       mouth: [0.55, 0.4], aura: 'flame'

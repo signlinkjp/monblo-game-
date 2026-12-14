@@ -234,7 +234,7 @@ def main():
         ready = page.evaluate("""() => ({guard: game.guard, glow: document.getElementById('shield').classList.contains('ready'),
             meter: document.getElementById('guardText').textContent})""")
         shot(page, OUT / '09-guard-ready.png')
-        check('two 4-line charges light the shield', ready['guard'] and ready['glow'] and ready['meter'] == '2/2', ready)
+        check('two 4-line charges light the shield', ready['guard'] and ready['glow'] and ready['meter'] == '1/1', ready)
         page.evaluate('() => { game.attackClock = 0; game.enemyAttack(); }')
         page.wait_for_timeout(150)
         blocked = page.evaluate('() => ({hp: game.playerHP, quads: game.quads})')
@@ -491,7 +491,7 @@ def main():
         preview = page.evaluate("""async () => ({native: MONBLO.native.available(),
             buy: await MONBLO.native.purchasePro(), version: MONBLO.version}) """)
         check('C: browser build has no store bridge (safe fallback)',
-              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001d6', preview)
+              preview['native'] is False and preview['buy']['ok'] is False and preview['version'] == 'no001d9', preview)
         blocked = page.evaluate("""async () => { MONBLO.setPro(false); window.MONBLONative = {isPro: () => true};
             const before = MONBLO.pro; MONBLO.setPro(true); const after = MONBLO.pro;
             const nativePro = await MONBLO.native.isPro(); delete window.MONBLONative; return {before, after, nativePro}; }""")

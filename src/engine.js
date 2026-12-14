@@ -30,7 +30,7 @@
       this.lines = 0;
       this.combo = 0;
       this.bossIndex = 0;
-      this.wave = 1;
+      this.wave = 1; this.round=1; this.fastSpeed=null;
       this.kills = 0;
       this.timeLeft = this.mode === 'timeattack' ? D.MODES.timeattack.timeLimitMs : 0;
       this.bossDef = D.bossForWave(this.mode, 1, 0);
@@ -59,14 +59,14 @@
     }
     get level() { return this.bossIndex + 1; }
     get isMode() { return this.mode !== 'story'; }
-    get speed() { return Math.max(210, 720 - this.bossIndex * 100 - Math.floor(this.lines / 6) * 40); }
+    get speed() { if(this.fastSpeed!==null)return this.fastSpeed; return Math.max(210, 720 - this.bossIndex * 100 - Math.floor(this.lines / 6) * 40); }
     get maxHP() { return PLAYER_MAX_HP; }
 
     /* No.001-D3: the shield lights up once guardAt 4-line clears are stored;
        the next boss attack is then blocked completely. */
-    get guard() { return this.quads >= (this.boss.guardAt || 2); }
-    get guardAt() { return this.boss.guardAt || 2; }
-    get healAt() { return this.boss.healAt || 4; }
+    get guard() { return this.quads >= (this.boss.guardAt || 1); }
+    get guardAt() { return this.boss.guardAt || 1; }
+    get healAt() { return this.boss.healAt || 2; }
 
     // 7-bag randomiser (A behaviour)
     draw() {
@@ -177,8 +177,7 @@
       if (n !== QUAD_LINES) return;
       this.quads++;
       if (this.quads === this.guardAt) this.emit('guardReady', { quads: this.quads, guardAt: this.guardAt });
-      if (this.quads >= this.healAt && !this.recoveryGranted) {
-        this.recoveryGranted = true;
+      if (this.quads >= this.healAt && this.playerHP < PLAYER_MAX_HP) {
         const before = this.playerHP;
         this.playerHP = Math.min(PLAYER_MAX_HP, this.playerHP + 1);
         const amount = this.playerHP - before;
@@ -261,18 +260,9 @@
         if (bonus) this.score += bonus;
         this.emit('defeat', { boss: defeated, seq, wave: defeatedWave, kills: this.kills, bonus });
         if (this.mode === 'story') {
-          if (this.bossIndex === BOSSES.length - 1) {
-            this.status = 'won';
-            this.emit('won');
-          } else {
-            this.bossIndex++;
-            this.bossHP = this.boss.hp;
-            // No.001-D3: hearts carry over to the next stage, no free heal.
-            this.attackClock = 0;
-            this.resetGuardCharges();
-            this.clearBuffs();          // buffs do not carry across bosses
-            this.emit('nextBoss', { boss: this.bossIndex, wave: this.wave, kills: this.kills });
-          }
+          if (this.bossIndex === BOSSES.length-1) {if(this.round===1)this.fastSpeed=Math.max(100,Math.round(this.speed*.8));this.round++;this.bossIndex=0;} else this.bossIndex++;
+          this.wave++;this.bossHP=this.boss.hp;this.attackClock=0;this.fallClock=0;this.resetGuardCharges();this.clearBuffs();
+          this.emit('nextBoss',{boss:this.bossIndex,wave:this.wave,round:this.round,kills:this.kills});
         } else {
           // Endless / time attack: loop the three bosses and keep going.
           this.wave++;
@@ -306,7 +296,7 @@
     // Weapon 1 (shield) sets the next-hit block only when it attacks.
     grantBuff(weaponId) {
       const w = WEAPONS[weaponId];
-      if (!w || !w.buff) return;
+      if (!w || w.buff !== 'hammer') return;
       this.buffs[w.buff] = 1;      // no stacking: stays 1
       this.emit('buff', { ...this.buffs, granted: w.buff });
     }
@@ -332,9 +322,7 @@
       if (this.status !== 'playing') return;
       const boss = this.boss;
       const charged = this.guard;
-      const shieldUsed = !charged && this.buffs.shield > 0;
-      if (shieldUsed) this.buffs.shield = 0;
-      const damage = (charged || shieldUsed) ? 0 : boss.damage;
+      const damage = charged ? 0 : boss.damage;
       const quadsAtAttack = this.quads;
       this.attackClock = 0;
       this.resetGuardCharges();
@@ -342,10 +330,9 @@
       const garbage = damage > 0 && this.playerHP > 0 ? this.placeGarbage(boss.garbage || 0) : [];
       this.emit('enemy', {
         garbage,
-        damage, guard: charged, aegis: shieldUsed, quads: quadsAtAttack,
+        damage, guard: charged, quads: quadsAtAttack,
         boss: boss.id, hp: this.playerHP, max: PLAYER_MAX_HP
       });
-      if (shieldUsed) this.emit('buff', { ...this.buffs, spent: 'shield' });
       if (this.playerHP === 0) {
         this.status = 'lost';
         this.emit('lost', { reason: 'hp' });
@@ -384,7 +371,7 @@
         score: this.score, lines: this.lines, combo: this.combo, buffs: { ...this.buffs },
         weapon: this.piece ? this.piece.id : -1, next: this.queue.slice(0, 3),
         guard: this.guard, guardAt: this.guardAt, healAt: this.healAt, quads: this.quads,
-        attackSeq: this.attackSeq, wave: this.wave, kills: this.kills, timeLeft: this.timeLeft
+        attackSeq: this.attackSeq, round:this.round, fastSpeed:this.fastSpeed, wave: this.wave, kills: this.kills, timeLeft: this.timeLeft
       };
     }
   }

@@ -493,3 +493,6 @@ body{
 #shield{width:100%;padding-bottom:8px}#shield svg{width:100%;height:auto;max-width:105px;filter:drop-shadow(0 0 8px #59c7ff)}
 @media(max-height:700px){.gameScreen{grid-template-rows:auto clamp(92px,17vh,120px) auto minmax(0,1fr) auto;gap:3px}.bossRules{font-size:8px}.bossRules div{padding:2px 3px}.pad.soft{height:70px}.moveRow .pad{height:36px}.pad.launch{height:34px}.stats strong{margin-bottom:2px}.nextRow canvas{max-height:43px}}
 @media(prefers-reduced-motion:reduce){.gameScreen *{animation-duration:0.01ms!important}}
+
+/* D9 right-hand quick placement */
+.boardwrap{align-items:flex-start}.pad.decorative{pointer-events:none;height:36px;width:50%;align-self:center}.rightControls{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0}.quickForge{width:90%;min-height:42px;border:1px solid #ffe6a8;border-radius:10px;background:linear-gradient(#ffe6a8,#9e6e25);color:#182133;font-size:25px;font-weight:900;touch-action:none}.quickForge.pressed{filter:brightness(1.3)}#shield svg{width:100%;height:auto;max-height:90px}@media(max-height:640px){.quickForge{min-height:32px}#shield svg{max-height:56px}.rightControls{gap:4px}}

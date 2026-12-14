@@ -69,7 +69,7 @@
     game, renderer, boss, fx, sound, get screen() { return current; },
     get pro() { return pro; }, setPro, ui: { show, openSheet, closeSheet, start, pause, restart, home, share, startMode },
     startMode: (m) => startMode(m),
-    settings: () => ({ ...settings }), version: 'no001d6', native: B,
+    settings: () => ({ ...settings }), version: 'no001d9', native: B,
     get playerName() { return playerName(); },
     get mode() { return mode; }, get records() { return JSON.parse(JSON.stringify(records)); }
   };
@@ -232,7 +232,7 @@
     setText('seconds', Math.ceil(leftMs / 1000) + 's');
     $('seconds').classList.toggle('near', leftMs <= 5000 && game.status === 'playing' && running);
     if (game.mode === 'story') {
-      setText('stage', `${game.level} / 3`);
+      setText('stage',game.round===1?`${game.level} / 3`:`${settings.lang==='en'?'FAST':'高速'} ${game.round} · ${game.level}/3`);
       $('stage').classList.remove('low');
     } else if (game.mode === 'endless') {
       setText('stage', L.t('hud.kills', { n: game.kills }));
@@ -411,9 +411,6 @@
           sound.guard();
           toast(L.t('toast.guarded'), 1500);
           MonbloSound.Haptics.pulse(settings.vibrate ? [10, 20, 30] : 0);
-        } else if (e.aegis) {
-          sound.guard();
-          toast(L.t('toast.aegis'), 1500);
         } else {
           $('app').classList.remove('hurt'); void $('app').offsetWidth; $('app').classList.add('hurt');
           sound.hurt(); toast(L.t('toast.hit', { n: e.damage }) + (e.garbage?.length ? (document.documentElement.lang==='en'?' / Blocks +':' / 邪魔 +')+e.garbage.length : ''), 1400);
@@ -435,11 +432,12 @@
         boss.setState('defeat');
         setBossState('defeat');
         sound.defeat();
-        const more = game.mode === 'story' ? game.bossIndex < BOSSES.length - 1 : game.status === 'playing';
+        const more = game.status === 'playing';
         if (more) setTimeout(() => { if (game.status === 'playing') showBoss(game.boss); }, 1250);
         break;
       }
       case 'nextBoss': {
+        sound.startBgm(game.bossIndex);if(game.round===2&&game.bossIndex===0&&game.kills===3)sound.sample('fast',2);
         if (game.mode === 'story' && game.bossIndex === 2 && !pro) { showProGate(); break; }
         if (game.mode === 'endless') toast(L.t('toast.wave', { n: game.wave, kills: game.kills }), 1900);
         else if (game.mode === 'timeattack') toast(L.t('toast.kill', { n: game.kills }), 1500);
@@ -450,7 +448,7 @@
       case 'buff': {
         if (e.granted) {
           sound.buff();
-          toast(e.granted === 'hammer' ? L.t('toast.buffHammer') : L.t('toast.buffShield'), 1500);
+          if(e.granted==='hammer')toast(L.t('toast.buffHammer'),1500);
         }
         break;
       }

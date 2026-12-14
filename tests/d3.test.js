@@ -48,7 +48,7 @@ test('D3: 4-line clears charge the shield; other clears do not', () => {
   a.equal(g.quads, 0);
   g.registerClear(4);
   a.equal(g.quads, 1);
-  a.equal(g.guard, false, 'one charge is not enough');
+  a.equal(g.guard, true, 'one charge is sufficient');
   g.registerClear(4);
   a.equal(g.guard, true, 'two charges block the next attack');
 });
@@ -63,23 +63,7 @@ test('D3: the charged shield blocks the next attack and then resets', () => {
   a.equal(g.playerHP, 4);
 });
 
-test('D3: floor clear (4 lines) heals one heart, once per cycle', () => {
-  const g = make();
-  g.playerHP = 2;
-  const events = [];
-  g.onEvent = (e) => events.push(e);
-  g.registerClear(4); g.registerClear(4);
-  a.equal(g.playerHP, 2);
-  g.registerClear(4);                       // 3rd
-  a.equal(g.playerHP, 2);
-  g.registerClear(4);                       // 4th -> healAt 4
-  a.equal(g.playerHP, 3);
-  g.registerClear(4);                       // stays 3 (already granted)
-  a.equal(g.playerHP, 3);
-  a.equal(events.filter(e => e.type === 'heal').length, 1);
-  g.enemyAttack();                          // a new cycle allows another heal
-  a.equal(g.recoveryGranted, false);
-});
+test('D9: first quad guards; further quads heal',()=>{const g=make();g.playerHP=2;g.registerClear(4);a.equal(g.playerHP,2);a.ok(g.guard);g.registerClear(4);a.equal(g.playerHP,3);g.registerClear(4);a.equal(g.playerHP,4);g.enemyAttack();a.equal(g.playerHP,4);g.registerClear(4);a.equal(g.playerHP,4);g.registerClear(4);a.equal(g.playerHP,5);});
 
 test('D3: heal never exceeds 5 hearts', () => {
   const g = make();
@@ -88,19 +72,7 @@ test('D3: heal never exceeds 5 hearts', () => {
   a.equal(g.playerHP, 5);
 });
 
-test('D3: all bosses need 2 guard charges and 4 heal charges', () => {
-  const g = make();
-  g.bossIndex = 1; g.bossDef = BOSSES[1]; g.bossHP = BOSSES[1].hp;
-  a.equal(g.guardAt, 2);
-  a.equal(g.healAt, 4);
-  g.quads = 1;
-  a.equal(g.guard, false);
-  g.quads = 2;
-  a.equal(g.guard, true);
-  g.bossIndex = 2; g.bossDef = BOSSES[2]; g.bossHP = BOSSES[2].hp;
-  a.equal(g.guardAt, 2);
-  a.equal(g.healAt, 4);
-});
+test('D9: all bosses share 1 guard and 2 heal threshold',()=>{const g=make();for(let i=0;i<3;i++){g.bossIndex=i;g.quads=0;a.equal(g.guardAt,1);a.equal(g.healAt,2);g.registerClear(4);a.ok(g.guard);}});
 
 test('D3: story keeps the remaining hearts when the next boss appears', () => {
   const g = make();
@@ -142,9 +114,9 @@ test('D3: hand-over constants — 5 hearts, 4-line charge, 300 ms drop guard', (
   a.equal(D.QUAD_LINES, 4);
   a.equal(D.DROP_DEBOUNCE_MS, 300);
   a.deepEqual(BOSSES.map(b => [b.name, b.hp, b.interval, b.guardAt, b.healAt]), [
-    ['フロスト', 1000, 50000, 2, 4],
-    ['マグマ', 1800, 40000, 2, 4],
-    ['ドラゴ', 2800, 30000, 2, 4]
+    ['フロスト', 1000, 50000, 1, 2],
+    ['マグマ', 1800, 40000, 1, 2],
+    ['ドラゴ', 2800, 30000, 1, 2]
   ]);
 });
 
@@ -169,5 +141,5 @@ test('D3: both languages describe hearts, auto guard and the heal', () => {
   }
   a.match(L.dict('ja')['howto.p3'], /5/);
   a.match(L.dict('en')['howto.p3'], /5 hearts/);
-  a.match(L.dict('ja')['footer'], /NO\.001-D6/);
+  a.match(L.dict('ja')['footer'], /NO\.001-D9/);
 });

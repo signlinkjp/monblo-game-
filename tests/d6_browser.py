@@ -85,8 +85,8 @@ def main():
             check(f'{w}x{h}: boss is a painted 2D illustration (WebGL board)', info['bossMode'] == 'Canvas 2D'
                   and info['lastDraw'] == '2d' and info['painted'] > 2000 and info['top'] > 0 and info['bottom'] > 0,
                   {k: info[k] for k in ['bossMode', 'lastDraw', 'painted', 'top', 'bottom']})
-            check(f'{w}x{h}: D6 HUD (guard 0/2, heal 0/4, garbage 0, timer)', info['guardText'] == '0/2'
-                  and info['healText'] == '0/4' and 'お邪魔+0' in info['penalty'] and info['timer'].endswith('s'),
+            check(f'{w}x{h}: D6 HUD (guard 0/2, heal 0/4, garbage 0, timer)', info['guardText'] == '0/1'
+                  and info['healText'] == '0/2' and 'お邪魔+0' in info['penalty'] and info['timer'].endswith('s'),
                   {k: info[k] for k in ['guardText', 'healText', 'penalty', 'timer']})
             check(f'{w}x{h}: weapon buff labels removed', info['buffs'] is False
                   and '槌' not in info['leftRail'] and '盾' not in info['leftRail'], info['leftRail'])

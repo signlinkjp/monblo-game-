@@ -1,0 +1,26 @@
+name: D9 regression (no signing)
+on:
+  push:
+    branches: ['feat/monblo-no001-d9']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm run build
+      - name: Archive source
+        if: always()
+        run: git archive --format=zip --output=/tmp/monblo-d9-source.zip HEAD
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: monblo-d9-source
+          path: /tmp/monblo-d9-source.zip

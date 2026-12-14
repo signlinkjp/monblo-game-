@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MONBLO!!">
 <meta name="description" content="MONBLO!! — 逆重力武器ブロックバトル。ブロックで武器を鍛えてボスを討て。">
-<title>MONBLO!! | No.001-D6</title>
+<title>MONBLO!! | No.001-D9</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icon/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon/icon-180.png">
@@ -41,7 +41,7 @@
           <span id="bossState" class="state">待機</span>
         </div>
       </div>
-      <div class="bossRules" aria-label="Battle conditions"><div>🛡 <span id="bossGuardLabel">自動防御</span> <b id="bossGuardCount">0/2</b></div><div>♥ <span id="bossHealLabel">回復</span> <b id="bossHealCount">0/4</b></div><div id="bossPenalty">被弾でお邪魔+0</div></div><div class="bossTimerTop" id="bossTimerTop">50s</div>
+      <div class="bossRules" aria-label="Battle conditions"><div>🛡 <span id="bossGuardLabel">自動防御</span> <b id="bossGuardCount">0/1</b></div><div>♥ <span id="bossHealLabel">回復</span> <b id="bossHealCount">0/2</b></div><div id="bossPenalty">被弾でお邪魔+0</div></div><div class="bossTimerTop" id="bossTimerTop">50s</div>
       <div class="bossFoot">
         <span id="bossHP" class="hpText">HP 1000/1000</span>
         <div class="meter boss"><i id="bossBar"></i></div>
@@ -61,8 +61,8 @@
       <aside class="leftRail">
         <div class="stats">
           <div class="tracks">
-      <span id="guardProgress" class="track guard" aria-label="防御チャージ">🛡 <b id="guardText">0/2</b></span>
-      <span id="healProgress" class="track heal" aria-label="回復チャージ">♥+ <b id="healText">0/4</b></span>
+      <span id="guardProgress" class="track guard" aria-label="防御チャージ">🛡 <b id="guardText">0/1</b></span>
+      <span id="healProgress" class="track heal" aria-label="回復チャージ">♥+ <b id="healText">0/2</b></span>
     </div>
           <small data-i18n="hud.score">SCORE</small><strong id="score">0</strong>
           <small data-i18n="hud.combo">COMBO</small><strong id="combo">—</strong>
@@ -80,12 +80,7 @@
             <button id="left" class="pad move" aria-label="左へ移動"><span class="chev" aria-hidden="true">◀</span></button>
             <button id="right" class="pad move" aria-label="右へ移動"><span class="chev" aria-hidden="true">▶</span></button>
           </div>
-          <button id="launch" class="pad launch" data-i18n-aria="game.dropAria" aria-label="剣の持ち手（下ボタン）：一気に配置">
-            <span class="guard" aria-hidden="true"></span>
-            <span class="grip" aria-hidden="true"></span>
-            <span class="gripGem" aria-hidden="true"></span>
-            <span class="arrow" aria-hidden="true">▼</span>
-          </button>
+          <div class="pad launch decorative" aria-hidden="true"><span class="guard"></span><span class="grip"></span><span class="gripGem"></span></div>
           <span class="hiltBar" aria-hidden="true"></span>
         </div>
       </aside>
@@ -102,6 +97,7 @@
 
       <aside class="rightRail">
         <div id="next" aria-label="ネクスト"></div>
+        <div class="rightControls"><button id="launch" class="quickForge" data-i18n-aria="game.dropAria" aria-label="一気に配置">⤒</button>
         <button id="shield" aria-label="盾 タップで回転">
           <span class="shieldAura" aria-hidden="true"></span>
           <svg viewBox="0 0 100 118" aria-hidden="true">
@@ -152,12 +148,12 @@
             <ellipse cx="46.6" cy="52" rx="3.2" ry="2.2" fill="#ffffff" opacity=".8"/>
             <text x="50" y="61.5" text-anchor="middle" fill="#03212f" font-size="13" font-weight="700" opacity=".78">⟳</text>
           </svg>
-        </button>
+        </button></div>
       </aside>
     </section>
 
     <footer>
-      <span data-i18n="footer">NO.001-D6 • BATTLE UPDATE</span>
+      <span data-i18n="footer">NO.001-D9 • BATTLE UPDATE</span>
       <span id="renderer" class="renderer">Canvas 2D</span>
       <span id="fps">-- fps</span>
     </footer>
@@ -215,7 +211,7 @@
     </div>
     <footer class="homeFoot">
       <span data-i18n="settings.contact">お問い合わせ：t.maks.ts@gmail.com</span>
-      <span>NO.001-D6</span>
+      <span>NO.001-D9</span>
     </footer>
   </div>
 

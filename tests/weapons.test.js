@@ -130,40 +130,12 @@ test('B: buffs are cleared on boss change and on reset',()=>{
   a.equal(g.bossIndex,1);
   a.deepEqual(g.buffs,{hammer:0,shield:0});
   clearWith(g,1);
-  a.equal(g.buffs.shield,1);
+  a.equal(g.buffs.shield,0);
   g.reset();
   a.deepEqual(g.buffs,{hammer:0,shield:0});
 });
 
-test('B: shield weapon blocks one hit, and a charged shield blocks it first',()=>{
-  // No.001-D3: hearts are 5 and a hit costs 1, so the O-weapon buff blocks the
-  // whole hit (a 30% cut would round back to 1).
-  const g=make();
-  clearWith(g,1);                        // shield attacks -> buff
-  a.equal(g.buffs.shield,1);
-  a.equal(g.lastAttack.damage,14);
-  g.enemyAttack();                       // aegis blocks it
-  a.equal(g.playerHP,5);
-  a.equal(g.buffs.shield,0);
-  g.enemyAttack();                       // no buff, no charges
-  a.equal(g.playerHP,4);
-  // A charged shield blocks without spending the aegis buff.
-  clearWith(g,1);
-  g.quads=0;
-  for(let i=0;i<g.guardAt;i++) g.registerClear(4);
-  a.equal(g.guard,true);
-  g.enemyAttack();
-  a.equal(g.playerHP,4);
-  a.equal(g.buffs.shield,1);
-  // 4-line clears still deal damage while charging the shield.
-  const h=make();
-  const hp0=h.bossHP;
-  for(let y=0;y<4;y++){ h.board[y].fill(2); h.board[y][0]=-1; }
-  h.piece={id:0,shape:[[0,0],[0,1],[0,2],[0,3]],x:0,y:0};
-  h.lock();
-  a.equal(hp0-h.bossHP,170);
-  a.equal(h.quads,1);
-});
+test('D9: shield weapon cannot bypass quad defence',()=>{const g=make();clearWith(g,1);a.equal(g.buffs.shield,0);a.equal(g.lastAttack.damage,14);g.enemyAttack();a.equal(g.playerHP,4);g.registerClear(4);g.enemyAttack();a.equal(g.playerHP,4);g.buffs.shield=1;g.enemyAttack();a.equal(g.playerHP,3);});
 
 test('B: clear event carries row/cell ids before removal',()=>{
   const events=[];
@@ -223,8 +195,8 @@ test('B: No.001-D3 boss table 1000/1800/2800, 1 heart a hit',()=>{
   a.deepEqual(BOSSES.map(b=>b.hp),[1000,1800,2800]);
   a.deepEqual(BOSSES.map(b=>b.damage),[1,1,1]);
   a.deepEqual(BOSSES.map(b=>b.interval),[50000,40000,30000]);
-  a.deepEqual(BOSSES.map(b=>b.guardAt),[2,2,2]);
-  a.deepEqual(BOSSES.map(b=>b.healAt),[4,4,4]);
+  a.deepEqual(BOSSES.map(b=>b.guardAt),[1,1,1]);
+  a.deepEqual(BOSSES.map(b=>b.healAt),[2,2,2]);
 });
 
 test('B: snapshot exposes HUD buffs, hearts and next queue',()=>{

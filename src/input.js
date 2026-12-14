@@ -125,9 +125,10 @@
           if (!this.enabled()) return;
           e.preventDefault();
           launch.classList.add('pressed');
-          this.drop();
+          try { launch.setPointerCapture(e.pointerId); } catch {}
         });
-        for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) launch.addEventListener(n, () => launch.classList.remove('pressed'));
+        launch.addEventListener('pointerup', e => { const pressed=launch.classList.contains('pressed'); launch.classList.remove('pressed'); const b=launch.getBoundingClientRect(); if(pressed&&e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)this.drop(); });
+        for (const n of ['pointercancel','lostpointercapture']) launch.addEventListener(n, () => launch.classList.remove('pressed'));
         launch.addEventListener('click', (e) => { if (e.detail === 0) this.drop(); });
         stopMenu(launch);
       }
