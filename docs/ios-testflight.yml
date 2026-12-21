@@ -28,7 +28,7 @@
 #
 # Build number
 #   ${{ github.run_number }} + 100, or the workflow_dispatch input. The marketing
-#   version stays 1.0.0 and is bumped with a tag later.
+#   version stays 1.0.1 and is bumped with a tag later.
 #
 # ★ Manual only: a push to main never starts a store build.
 
@@ -115,7 +115,7 @@ jobs:
           echo "BUILD_NUMBER=$CODE" >> "$GITHUB_ENV"
           echo "building $SCHEME build $CODE"
           cd ios/App
-          xcrun agvtool new-marketing-version 1.0.0
+          xcrun agvtool new-marketing-version 1.0.1
           xcrun agvtool new-version -all "$CODE"
 
       - name: Write the App Store Connect key
@@ -254,10 +254,10 @@ jobs:
           unzip -q "$IPA" -d "$RUNNER_TEMP/ipacheck"
           APP=$(ls -d "$RUNNER_TEMP"/ipacheck/Payload/*.app | head -1)
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -qx "$BUNDLE_ID"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -qx "1.0.0"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -qx "1.0.1"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist" | grep -qx "$BUILD_NUMBER"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist" | grep -qx "MONBLO!!"
-          echo "IPA ok: $BUNDLE_ID 1.0.0 ($BUILD_NUMBER)"
+          echo "IPA ok: $BUNDLE_ID 1.0.1 ($BUILD_NUMBER)"
 
       - name: Upload to TestFlight
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload == 'yes' || github.event_name != 'workflow_dispatch' }}
