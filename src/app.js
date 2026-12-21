@@ -251,7 +251,7 @@
           const r = renderer.cellRect(game, c.x, c.y);
           return { x: r.x + r.w / 2, y: r.y + r.h / 2, id: c.id };
         });
-        pendingClear = { weapon: e.weapon, special: e.special, cells };
+        pendingClear = { weapon: e.weapon, special: e.special, combo: e.combo, cells };
         break;
       }
       case 'attack': {
@@ -268,7 +268,7 @@
             },
             onImpact: () => {
               if (!running || paused) return;
-              sound.impact(e.weapon, !!pc.special);
+              sound.impact(e.weapon, !!pc.special, pc.combo);
               MonbloSound.Haptics.pulse(settings.vibrate ? (pc.special ? [26, 30, 60] : [18]) : 0);
               boss.hit(pc.special ? 1.5 : 1);
               if (pc.special || e.damage >= 95) setBossState('stagger');
